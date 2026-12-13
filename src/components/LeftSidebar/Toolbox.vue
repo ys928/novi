@@ -7,7 +7,7 @@ import { ElMessage, ElMessageBox, ElIcon, ElTooltip } from 'element-plus';
 import { Download, Upload, InfoFilled } from '@element-plus/icons-vue';
 import * as dialog from '../../platform/dialog';
 
-withDefaults(defineProps<{ variant?: 'default' | 'mobile-grid' }>(), { variant: 'default' });
+withDefaults(defineProps<{ variant?: 'default' | 'mobile-list' }>(), { variant: 'default' });
 
 const { t } = useI18n();
 const library_store = useLibraryStore();
@@ -60,23 +60,23 @@ async function import_backup() {
 </script>
 
 <template>
-	<div class="Toolbox" :class="{ 'is-mobile-grid': variant === 'mobile-grid' }">
-		<div v-if="variant === 'mobile-grid'" class="mobile-tool-grid">
-			<button type="button" class="mobile-tool-tile" :disabled="busy" @click="export_backup">
-				<el-icon :size="28"><Download /></el-icon>
-				<span class="tile-label">{{ $t('backup.exportBtn') }}</span>
+	<div class="Toolbox" :class="{ 'is-mobile-list': variant === 'mobile-list' }">
+		<div v-if="variant === 'mobile-list'" class="mobile-tool-list">
+			<button type="button" class="mobile-tool-row" :disabled="busy" @click="export_backup">
+				<el-icon :size="18"><Download /></el-icon>
+				<span class="row-label">{{ $t('backup.exportBtn') }}</span>
 				<el-tooltip :content="$t('backup.exportDesc')" placement="top" :show-after="400">
-					<span class="tile-info" role="img" :aria-label="$t('backup.exportTitle')" @click.stop>
-						<el-icon :size="16"><InfoFilled /></el-icon>
+					<span class="row-info" role="img" :aria-label="$t('backup.exportTitle')" @click.stop>
+						<el-icon :size="14"><InfoFilled /></el-icon>
 					</span>
 				</el-tooltip>
 			</button>
-			<button type="button" class="mobile-tool-tile" :disabled="busy" @click="import_backup">
-				<el-icon :size="28"><Upload /></el-icon>
-				<span class="tile-label">{{ $t('backup.importBtn') }}</span>
+			<button type="button" class="mobile-tool-row" :disabled="busy" @click="import_backup">
+				<el-icon :size="18"><Upload /></el-icon>
+				<span class="row-label">{{ $t('backup.importBtn') }}</span>
 				<el-tooltip :content="$t('backup.importDesc')" placement="top" :show-after="400">
-					<span class="tile-info" role="img" :aria-label="$t('backup.importTitleCard')" @click.stop>
-						<el-icon :size="16"><InfoFilled /></el-icon>
+					<span class="row-info" role="img" :aria-label="$t('backup.importTitleCard')" @click.stop>
+						<el-icon :size="14"><InfoFilled /></el-icon>
 					</span>
 				</el-tooltip>
 			</button>
@@ -155,54 +155,56 @@ async function import_backup() {
 		}
 	}
 
-	&.is-mobile-grid {
+	&.is-mobile-list {
 		flex: none;
 		min-height: auto;
 		overflow: visible;
 	}
 
-	.mobile-tool-grid {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 12px;
-		padding: 0;
+	.mobile-tool-list {
+		border: 1px solid var(--border-color);
+		border-radius: var(--radius-md);
+		background: var(--surface-raised);
+		overflow: hidden;
 	}
 
-	.mobile-tool-tile {
-		position: relative;
-		min-height: 108px;
-		padding: 16px 12px 14px;
-		border: 1px solid var(--border-color);
-		border-radius: var(--radius-lg, 12px);
-		background: var(--surface-raised);
-		color: var(--text-color);
+	.mobile-tool-row {
 		display: flex;
-		flex-direction: column;
 		align-items: center;
-		justify-content: center;
 		gap: 10px;
+		width: 100%;
+		min-height: 42px;
+		padding: 8px 12px;
+		border: none;
+		background: transparent;
+		color: var(--text-color);
+		font-size: 13px;
+		text-align: left;
 		cursor: pointer;
-		transition:
-			background-color 0.15s var(--ease),
-			border-color 0.15s var(--ease);
+		transition: background-color 0.15s var(--ease);
 
-		.tile-label {
-			font-size: 15px;
-			font-weight: 500;
-			line-height: 1.25;
-			text-align: center;
+		& + & {
+			border-top: 1px solid var(--border-subtle);
 		}
 
-		.tile-info {
-			position: absolute;
-			top: 6px;
-			right: 6px;
-			width: 28px;
-			height: 28px;
+		.el-icon:first-child {
+			flex-shrink: 0;
+			color: var(--text-color1);
+		}
+
+		.row-label {
+			flex: 1;
+			min-width: 0;
+			line-height: 1.35;
+		}
+
+		.row-info {
+			flex-shrink: 0;
 			display: inline-flex;
 			align-items: center;
 			justify-content: center;
-			border-radius: 50%;
+			width: 28px;
+			height: 28px;
 			color: var(--text-color1);
 			opacity: 0.85;
 		}

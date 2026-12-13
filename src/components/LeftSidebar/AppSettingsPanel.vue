@@ -18,8 +18,8 @@ import {
 } from '../../composables/useHotkeys';
 import { computed, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ElIcon, ElMessage, ElSelect, ElOption, ElScrollbar, ElTooltip } from 'element-plus';
-import { Setting, Warning, Timer, Reading, InfoFilled } from '@element-plus/icons-vue';
+import { ElIcon, ElMessage, ElSelect, ElOption, ElScrollbar } from 'element-plus';
+import { Setting, Warning, Timer, Reading, ArrowRight } from '@element-plus/icons-vue';
 import { useAppShell } from '../../composables/useAppShell';
 import { resolveHotkeyLabel } from '../../i18n';
 import { useLocaleStore } from '../../store/locale';
@@ -118,62 +118,64 @@ onUnmounted(stop_capture);
 		<template v-if="isMobile">
 			<el-scrollbar class="mobile-settings-scroll">
 				<div class="mobile-settings-body">
-					<div class="mobile-tile-grid cols-2">
-						<div class="mobile-stat-tile">
-							<el-icon :size="26" class="tile-icon"><Timer /></el-icon>
-							<span class="tile-label">{{ $t('appSettings.todayReading') }}</span>
-							<span class="tile-value">{{ stats_store.today_label }}</span>
+					<div class="mobile-section-label">{{ $t('appSettings.stats') }}</div>
+					<div class="mobile-group">
+						<div class="mobile-row">
+							<el-icon :size="18" class="row-icon"><Timer /></el-icon>
+							<span class="row-label">{{ $t('appSettings.todayReading') }}</span>
+							<span class="row-value">{{ stats_store.today_label }}</span>
 						</div>
-						<div class="mobile-stat-tile">
-							<el-icon :size="26" class="tile-icon"><Timer /></el-icon>
-							<span class="tile-label">{{ $t('appSettings.totalReading') }}</span>
-							<span class="tile-value">{{ stats_store.total_label }}</span>
+						<div class="mobile-row">
+							<el-icon :size="18" class="row-icon"><Timer /></el-icon>
+							<span class="row-label">{{ $t('appSettings.totalReading') }}</span>
+							<span class="row-value">{{ stats_store.total_label }}</span>
 						</div>
-						<div v-if="novel_store.isopen" class="mobile-stat-tile span-2">
-							<span class="tile-label">{{ novel_store.name }}</span>
-							<span class="tile-value">{{ novel_store.progress_pct }}% {{ $t('common.progressSuffix') }}</span>
+						<div v-if="novel_store.isopen" class="mobile-row">
+							<el-icon :size="18" class="row-icon"><Reading /></el-icon>
+							<span class="row-label row-label--clip">{{ novel_store.name }}</span>
+							<span class="row-value">{{ novel_store.progress_pct }}%</span>
 						</div>
 					</div>
 
-					<div class="mobile-tile-grid cols-2">
+					<div class="mobile-section-label">{{ $t('appSettings.typography') }}</div>
+					<div class="mobile-group">
 						<button
 							type="button"
-							class="mobile-action-tile"
+							class="mobile-row mobile-row--btn"
 							@click="
 								layout_store.set_settings_open(true);
 								close_secondary_if_overlay();
 							"
 						>
-							<el-icon :size="28" class="tile-icon"><Reading /></el-icon>
-							<span class="tile-label">{{ $t('appSettings.typography') }}</span>
+							<el-icon :size="18" class="row-icon"><Setting /></el-icon>
+							<span class="row-label">{{ $t('appSettings.openReadingDrawer') }}</span>
+							<el-icon :size="14" class="row-chevron"><ArrowRight /></el-icon>
 						</button>
 					</div>
 
-					<div class="mobile-group-head">
-						<span>{{ $t('appSettings.language') }}</span>
-						<el-tooltip :content="$t('appSettings.languageHint')" placement="top" :show-after="400">
-							<span class="group-info" role="img" :aria-label="$t('appSettings.languageHint')">
-								<el-icon :size="16"><InfoFilled /></el-icon>
-							</span>
-						</el-tooltip>
-					</div>
-					<div class="mobile-tile-grid cols-2">
-						<button
-							v-for="opt in language_options"
-							:key="opt.value"
-							type="button"
-							class="mobile-action-tile"
-							:class="{ active: locale_store.locale === opt.value }"
-							@click="on_locale_change(opt.value)"
-						>
-							<span class="tile-label">{{ $t(opt.labelKey) }}</span>
-						</button>
+					<div class="mobile-section-label">{{ $t('appSettings.language') }}</div>
+					<div class="mobile-group">
+						<div class="mobile-row mobile-row--field">
+							<span class="row-label">{{ $t('appSettings.language') }}</span>
+							<el-select
+								:model-value="locale_store.locale"
+								class="mobile-locale-select"
+								size="small"
+								@change="on_locale_change($event as AppLocale)"
+							>
+								<el-option
+									v-for="opt in language_options"
+									:key="opt.value"
+									:label="$t(opt.labelKey)"
+									:value="opt.value"
+								/>
+							</el-select>
+						</div>
+						<p class="mobile-hint">{{ $t('appSettings.languageHint') }}</p>
 					</div>
 
-					<div class="mobile-group-head">
-						<span>{{ $t('appSettings.backup') }}</span>
-					</div>
-					<Toolbox variant="mobile-grid" />
+					<div class="mobile-section-label">{{ $t('appSettings.backup') }}</div>
+					<Toolbox variant="mobile-list" />
 				</div>
 			</el-scrollbar>
 		</template>
@@ -492,132 +494,113 @@ onUnmounted(stop_capture);
 	}
 
 	.mobile-settings-body {
-		padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+		padding: 4px 12px calc(16px + env(safe-area-inset-bottom, 0px));
 		display: flex;
 		flex-direction: column;
-		gap: 20px;
+		gap: 10px;
 	}
 
-	.mobile-tile-grid {
-		display: grid;
-		gap: 12px;
-
-		&.cols-2 {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-
-		&.cols-3 {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
-		}
+	.mobile-section-label {
+		padding: 8px 4px 2px;
+		font-size: 11px;
+		letter-spacing: 0.06em;
+		color: var(--text-color1);
 	}
 
-	.mobile-stat-tile,
-	.mobile-action-tile {
-		min-height: 100px;
-		padding: 14px 12px;
+	.mobile-group {
 		border: 1px solid var(--border-color);
-		border-radius: var(--radius-lg, 12px);
+		border-radius: var(--radius-md);
 		background: var(--surface-raised);
+		overflow: hidden;
+	}
+
+	.mobile-row {
 		display: flex;
-		flex-direction: column;
 		align-items: center;
-		justify-content: center;
-		gap: 8px;
-		text-align: center;
-	}
-
-	.mobile-stat-tile {
-		.tile-icon {
-			color: var(--accent-strong);
-		}
-
-		.tile-label {
-			font-size: 14px;
-			color: var(--text-color1);
-			line-height: 1.3;
-		}
-
-		.tile-value {
-			font-size: 17px;
-			font-weight: 600;
-			color: var(--text-color);
-			font-variant-numeric: tabular-nums;
-		}
-
-		&.span-2 {
-			grid-column: span 2;
-			min-height: 72px;
-			flex-direction: row;
-			justify-content: space-between;
-			padding: 16px 18px;
-
-			.tile-label {
-				flex: 1;
-				min-width: 0;
-				text-align: left;
-				font-size: 15px;
-				color: var(--text-color);
-				overflow: hidden;
-				text-overflow: ellipsis;
-				white-space: nowrap;
-			}
-
-			.tile-value {
-				flex-shrink: 0;
-				font-size: 16px;
-			}
-		}
-	}
-
-	.mobile-action-tile {
-		background: var(--surface-raised);
+		gap: 10px;
+		min-height: 42px;
+		padding: 8px 12px;
+		font-size: 13px;
 		color: var(--text-color);
+
+		& + & {
+			border-top: 1px solid var(--border-subtle);
+		}
+	}
+
+	.row-icon {
+		flex-shrink: 0;
+		color: var(--text-color1);
+	}
+
+	.row-label {
+		flex: 1;
+		min-width: 0;
+		line-height: 1.35;
+
+		&--clip {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+	}
+
+	.row-value {
+		flex-shrink: 0;
+		max-width: 46%;
+		font-size: 12px;
+		color: var(--text-color1);
+		font-variant-numeric: tabular-nums;
+		text-align: right;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.row-chevron {
+		flex-shrink: 0;
+		color: var(--text-color1);
+		opacity: 0.7;
+	}
+
+	.mobile-row--btn {
+		width: 100%;
+		border: none;
+		background: transparent;
+		text-align: left;
 		cursor: pointer;
-		transition:
-			background-color 0.15s var(--ease),
-			box-shadow 0.15s var(--ease);
-
-		.tile-icon {
-			color: var(--accent-strong);
-		}
-
-		.tile-label {
-			font-size: 15px;
-			font-weight: 500;
-			line-height: 1.35;
-		}
 
 		&:active {
 			background: var(--hover-color);
 		}
+	}
 
-		&.active {
-			box-shadow: inset 0 0 0 2px var(--accent-strong);
-			color: var(--accent-strong);
+	.mobile-row--field {
+		gap: 12px;
+
+		.row-label {
+			flex: 0 1 auto;
 		}
 	}
 
-	.mobile-group-head {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		margin-top: 4px;
-		font-size: 13px;
-		font-weight: 600;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-		color: var(--text-color1);
+	.mobile-locale-select {
+		flex: 1;
+		min-width: 0;
+		max-width: 11rem;
+		margin-left: auto;
 
-		.group-info {
-			display: inline-flex;
-			align-items: center;
-			justify-content: center;
-			width: 28px;
-			height: 28px;
-			border-radius: 50%;
-			cursor: help;
-			opacity: 0.9;
+		:deep(.el-select__wrapper) {
+			min-height: 32px;
 		}
+	}
+
+	.mobile-hint {
+		margin: 0;
+		padding: 6px 12px 10px;
+		font-size: 11px;
+		line-height: 1.5;
+		color: var(--text-color1);
+		border-top: 1px solid var(--border-subtle);
 	}
 }
 </style>

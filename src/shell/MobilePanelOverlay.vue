@@ -78,7 +78,7 @@ watch(navTab, () => {
 		align-items: center;
 		gap: 4px;
 		min-height: 52px;
-		padding: 0 4px 0 4px;
+		padding: 0 4px;
 		border-bottom: 1px solid var(--border-color);
 		background: var(--base-bgc);
 

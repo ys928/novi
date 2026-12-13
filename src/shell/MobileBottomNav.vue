@@ -108,6 +108,12 @@ function on_tab_click(item: TabItem) {
 	padding: 2px 0 calc(2px + env(safe-area-inset-bottom, 0px));
 	border-top: 1px solid var(--border-color);
 	background: var(--base-bgc);
+	overflow-x: auto;
+	scrollbar-width: none;
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
 
 	&.fill-width .tab {
 		flex: 1 1 0;
@@ -116,11 +122,11 @@ function on_tab_click(item: TabItem) {
 	}
 
 	.tab {
-		flex: 1 1 0;
-		min-width: 0;
+		flex: 1 1 auto;
+		min-width: 3.5rem;
 		max-width: none;
 		min-height: var(--bottom-nav-item-h, 52px);
-		padding: 4px 6px;
+		padding: 4px 4px;
 		border: none;
 		border-radius: var(--radius-sm);
 		background: transparent;
@@ -129,7 +135,7 @@ function on_tab_click(item: TabItem) {
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 2px;
+		gap: 3px;
 		cursor: pointer;
 		transition:
 			color 0.15s var(--ease),

@@ -8,7 +8,6 @@ import { useLayoutStore } from '../../store/layout';
 import { ElMessage, ElIcon } from 'element-plus';
 import * as dialog from '../../platform/dialog';
 import { import_to_library, import_result_message } from '../../composables/useBookImport';
-
 const { t } = useI18n();
 const library_store = useLibraryStore();
 const layout_store = useLayoutStore();
