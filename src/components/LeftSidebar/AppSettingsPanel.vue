@@ -4,6 +4,8 @@
 // P1-4：快捷键只读键位表 + 冲突提示
 // P2-10：快捷键自定义 —— 单击键位按钮捕获新组合，写入 localStorage 持久化，可恢复默认
 import Toolbox from './Toolbox.vue';
+import { close_secondary_if_overlay } from '../../composables/useOverlayNavigation';
+import { platform_features } from '../../platform/features';
 import { useLayoutStore } from '../../store/layout';
 import { useNovelStore } from '../../store/novel';
 import { useStatsStore } from '../../store/stats';
@@ -130,12 +132,19 @@ onUnmounted(stop_capture);
 		</div>
 		<div class="section-label">{{ $t('appSettings.typography') }}</div>
 		<div class="drawer-entry">
-			<button class="entry-btn" @click="layout_store.set_settings_open(true)">
+			<button
+				class="entry-btn"
+				@click="
+					layout_store.set_settings_open(true);
+					close_secondary_if_overlay();
+				"
+			>
 				<el-icon size="14"><Setting /></el-icon>
 				<span>{{ $t('appSettings.openReadingDrawer') }}</span>
 			</button>
 		</div>
-		<!-- P2-10：快捷键自定义 -->
+		<!-- P2-10：快捷键自定义（仅桌面） -->
+		<template v-if="platform_features.desktopHotkeys">
 		<div class="section-label">
 			{{ $t('appSettings.hotkeys') }}
 			<button v-if="hotkey_rows.some((r) => r.overridden)" class="reset-all" @click="reset_all">
@@ -170,6 +179,7 @@ onUnmounted(stop_capture);
 			</div>
 			<div class="hotkey-note">{{ $t('appSettings.hotkeyNote') }}</div>
 		</div>
+		</template>
 		<div class="section-label">{{ $t('appSettings.language') }}</div>
 		<div class="locale-box">
 			<el-select

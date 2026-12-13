@@ -5,6 +5,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { writeTextFile } from '../../platform/fs';
 import * as dialog from '../../platform/dialog';
 import { useNovelStore } from '../../store/novel';
+import { close_secondary_if_overlay } from '../../composables/useOverlayNavigation';
 import { useLibraryStore } from '../../store/library';
 import { Novel, Highlight, LibraryRecord } from '../../api/novel';
 import {
@@ -122,6 +123,7 @@ async function jump(item: AllItem) {
 	if (novel_store.isopen && novel_store.book_id === item.book_id) {
 		const idx = novel_store.highlight.findIndex((h) => h.id === item.hl.id);
 		if (idx >= 0) await novel_store.jump_to_highlight(idx);
+		close_secondary_if_overlay();
 		return;
 	}
 	if (item.path_missing) {
@@ -143,6 +145,7 @@ watch(
 		await nextTick();
 		const idx = novel_store.highlight.findIndex((h) => h.id === p.hl.id);
 		if (idx >= 0) await novel_store.jump_to_highlight(idx);
+		close_secondary_if_overlay();
 	},
 );
 

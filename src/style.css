@@ -339,6 +339,11 @@ body {
 	}
 }
 
+[data-shell='mobile'] .BookmarkSidebar .sub-tabs button {
+	min-height: var(--tap-min, 44px);
+	font-size: 13px;
+}
+
 [data-shell='mobile'] .ReaderControls.mobile-reader-bar {
 	--statusbar-h: 44px;
 	padding: 0 8px;

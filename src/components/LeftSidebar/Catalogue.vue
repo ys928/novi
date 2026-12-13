@@ -2,6 +2,7 @@
 import { ComputedRef, Ref, computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useNovelStore } from '../../store/novel';
+import { close_secondary_if_overlay } from '../../composables/useOverlayNavigation';
 import { CataItem } from '../../api/novel';
 import { ElInput } from 'element-plus';
 import { Aim } from '@element-plus/icons-vue';
@@ -63,6 +64,7 @@ const visible_items = computed(() => {
 function click_cata_item(item: CataItem) {
 	// 用 item.idx（章节 / spine 索引）跳转，目录过滤后的列表位置不等于章节索引
 	novel_store.call_jump_fun(item.idx, 0);
+	close_secondary_if_overlay();
 }
 
 const is_current = (item: CataItem) => novel_store.cur_ch_idx === item.idx;

@@ -9,6 +9,7 @@ import { Novel, LibraryRecord } from '../../api/novel';
 import { ElScrollbar, ElInput, ElSelect, ElOption, ElMessage, ElDialog, ElButton, ElMessageBox } from 'element-plus';
 import * as dialog from '../../platform/dialog';
 import { import_to_library, import_result_message } from '../../composables/useBookImport';
+import { close_secondary_if_overlay } from '../../composables/useOverlayNavigation';
 
 const { t } = useI18n();
 const locale_store = useLocaleStore();
@@ -239,7 +240,7 @@ function dclick_novel(item: LibraryRecord) {
 		void relocate(item);
 		return;
 	}
-	novel_store.open(item.path);
+	void novel_store.open(item.path).then(() => close_secondary_if_overlay());
 }
 
 // P2-5：多选模式下单击 = 选中/取消；普通模式单击无动作（双击打开）

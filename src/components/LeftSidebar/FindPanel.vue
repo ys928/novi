@@ -2,6 +2,7 @@
 import { Ref, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useNovelStore } from '../../store/novel';
+import { close_secondary_if_overlay } from '../../composables/useOverlayNavigation';
 import { Novel } from '../../api/novel';
 import { ContentHit, search_epub } from '../../reader/search';
 import { ElMessage, ElScrollbar, ElInput, ElButton, ElIcon } from 'element-plus';
@@ -62,6 +63,7 @@ async function jump(hit: ContentHit) {
 	} else {
 		await novel_store.call_jump_fun(hit.chapter, hit.line);
 	}
+	close_secondary_if_overlay();
 }
 
 // 命中上下文按关键词分词展示（高亮）

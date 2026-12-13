@@ -78,6 +78,12 @@ function close() {
 		flex: 1;
 		min-height: 0;
 		overflow: hidden;
+
+		:deep(.panel-shell),
+		:deep(.BookmarkSidebar) {
+			height: 100%;
+			min-height: 0;
+		}
 	}
 }
 

@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from
 import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
 import { useNovelStore } from '../../store/novel';
+import { close_secondary_if_overlay } from '../../composables/useOverlayNavigation';
 import { useLibraryStore } from '../../store/library';
 import { Novel, Bookmark, LibraryRecord } from '../../api/novel';
 import { ElScrollbar, ElPopover, ElMessage, ElInput, ElDialog, ElButton } from 'element-plus';
@@ -106,6 +107,7 @@ async function jump(item: AllItem) {
 	if (novel_store.isopen && novel_store.book_id === item.book_id) {
 		const idx = novel_store.bookmark.findIndex((b) => b.id === item.bm.id);
 		if (idx >= 0) await novel_store.jump_to_bookmark(idx);
+		close_secondary_if_overlay();
 		return;
 	}
 	if (item.path_missing) {
@@ -129,6 +131,7 @@ watch(
 		await nextTick();
 		const idx = novel_store.bookmark.findIndex((b) => b.id === p.bm.id);
 		if (idx >= 0) await novel_store.jump_to_bookmark(idx);
+		close_secondary_if_overlay();
 	},
 );
 
