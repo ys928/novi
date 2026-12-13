@@ -93,7 +93,11 @@ export type CfiPoint = { node: Text; offset: number };
 export function resolve_cfi(root: Element, cfi: string): CfiPoint | null {
 	const bang = cfi.indexOf('!');
 	if (bang < 0) return null;
-	const path = cfi.slice(bang + 1).replace(/^\//, '');
+	// 去掉开头的 '/' 与 `epubcfi(...)` 收尾的 ')'（build_cfi 生成的是标准带括号形态）
+	const path = cfi
+		.slice(bang + 1)
+		.replace(/^\//, '')
+		.replace(/\)$/, '');
 	if (!path) return null;
 
 	let cur: Node = root;
@@ -166,7 +170,12 @@ type InnerStep = { step: number; offset?: number };
 function inner_steps(cfi: string): InnerStep[] {
 	const bang = cfi.indexOf('!');
 	if (bang < 0) return [];
-	const path = cfi.slice(bang + 1).replace(/^\//, '');
+	// 与 resolve_cfi 一致：容忍 `epubcfi(...)` 收尾的 ')'，否则末级「步:偏移」
+	// 会因正则 `$` 锚定匹配失败被丢弃，比较退化到元素粒度
+	const path = cfi
+		.slice(bang + 1)
+		.replace(/^\//, '')
+		.replace(/\)$/, '');
 	if (!path) return [];
 	const out: InnerStep[] = [];
 	for (const raw of path.split('/')) {
