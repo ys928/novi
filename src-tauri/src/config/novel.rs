@@ -3,6 +3,14 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use percent_encoding::percent_decode_str;
+use tauri::{AppHandle, Runtime};
+
+#[cfg(any(target_os = "android", target_os = "ios"))]
+use std::str::FromStr;
+#[cfg(any(target_os = "android", target_os = "ios"))]
+use tauri_plugin_fs::{FilePath, FsExt, OpenOptions};
+
 use super::{get_config, with_config, with_config_deferred};
 
 /// 正文高亮标注（TXT 用章内字符区间；EPUB 用 CFI 起止）
@@ -128,8 +136,8 @@ pub fn cfg_nov_get_records() -> Vec<NovelInfo> {
 
 /// 批量导入书籍（M6：多选 TXT / EPUB 一次加入书库），返回导入后的完整列表
 #[tauri::command(async)]
-pub fn cfg_nov_add_records(paths: Vec<String>) -> Vec<NovelInfo> {
-    add_nov_records(&paths)
+pub fn cfg_nov_add_records(app: AppHandle, paths: Vec<String>) -> Vec<NovelInfo> {
+    add_nov_records(&paths, Some(&app))
 }
 
 /// 将用户选择的文件 / 文件夹路径展开为可导入的书籍文件列表（递归扫描、去重、排序）。
@@ -186,6 +194,66 @@ fn is_book_file(path: &str) -> bool {
     lower.ends_with(".txt") || lower.ends_with(".epub")
 }
 
+fn is_content_uri(path: &str) -> bool {
+    path.starts_with("content://")
+}
+
+/// 从普通路径或 Android content URI 中取文件名（用于扩展名判断与显示名）
+fn import_path_file_hint(path_str: &str) -> String {
+    if is_content_uri(path_str) {
+        if let Ok(url) = url::Url::parse(path_str) {
+            if let Some(seg) = url.path_segments().and_then(|mut s| s.next_back()) {
+                return percent_decode_str(seg).decode_utf8_lossy().into_owned();
+            }
+        }
+    }
+    Path::new(path_str)
+        .file_name()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// 是否为可导入的书籍来源（含 Android 文档选择器返回的 content URI）
+fn is_importable_book_source(path_str: &str) -> bool {
+    if is_book_file(path_str) {
+        return true;
+    }
+    if is_book_file(&import_path_file_hint(path_str)) {
+        return true;
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        if is_content_uri(path_str) {
+            return true;
+        }
+    }
+    false
+}
+
+fn import_source_is_file(path: &Path, path_str: &str) -> bool {
+    if path.is_file() {
+        return true;
+    }
+    cfg!(any(target_os = "android", target_os = "ios")) && is_content_uri(path_str)
+}
+
+#[cfg(any(target_os = "android", target_os = "ios"))]
+fn infer_import_extension(path_str: &str, magic: &[u8]) -> &'static str {
+    let hint = import_path_file_hint(path_str);
+    let lower = hint.to_ascii_lowercase();
+    if lower.ends_with(".epub") {
+        return "epub";
+    }
+    if lower.ends_with(".txt") {
+        return "txt";
+    }
+    if magic.len() >= 2 && magic[0] == b'P' && magic[1] == b'K' {
+        "epub"
+    } else {
+        "txt"
+    }
+}
+
 /// 把对话框或拖拽传入的路径（文件或文件夹）展开为书籍文件绝对路径列表。
 /// 文件：仅保留 TXT / EPUB；文件夹：**仅扫描直接子级**中的书籍文件（不递归子目录）。
 pub fn collect_book_paths(inputs: &[String]) -> Vec<String> {
@@ -199,9 +267,9 @@ pub fn collect_book_paths(inputs: &[String]) -> Vec<String> {
 }
 
 fn collect_book_paths_one(path: &Path, out: &mut Vec<String>, seen: &mut HashSet<String>) {
-    if path.is_file() {
-        let s = path_to_string(path);
-        if is_book_file(&s) && seen.insert(s.clone()) {
+    let s = path_to_string(path);
+    if import_source_is_file(path, &s) {
+        if is_importable_book_source(&s) && seen.insert(s.clone()) {
             out.push(s);
         }
         return;
@@ -241,17 +309,58 @@ fn library_dir() -> PathBuf {
     dir
 }
 
-/// 移动端把用户选取的书复制到应用私有书库，桌面端直接使用原路径。
-fn resolve_import_path(src: &str) -> Result<String, String> {
-    let src_path = Path::new(src);
-    if !src_path.is_file() {
-        return Err(format!("不是有效文件：{src}"));
+#[cfg(any(target_os = "android", target_os = "ios"))]
+fn copy_mobile_import_to_library<R: Runtime>(app: &AppHandle<R>, src: &str) -> Result<String, String> {
+    use std::io::{Read, Write};
+
+    let lib = library_dir();
+    let hint = import_path_file_hint(src);
+    let stem = Path::new(&hint)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .filter(|s| !s.is_empty())
+        .unwrap_or("book");
+
+    let file_path = match FilePath::from_str(src) {
+        Ok(p) => p,
+        Err(e) => match e {},
+    };
+    let mut src_file = app
+        .fs()
+        .open(file_path, OpenOptions::default())
+        .map_err(|e| format!("无法读取所选文件：{e}"))?;
+
+    let mut magic = [0u8; 4];
+    let n = src_file
+        .read(&mut magic)
+        .map_err(|e| format!("读取文件失败：{e}"))?;
+    let ext = infer_import_extension(src, &magic[..n]);
+
+    let dest_name = format!("{stem}_{}.{}", uuid::Uuid::new_v4(), ext);
+    let dest = lib.join(&dest_name);
+    let mut dest_file =
+        std::fs::File::create(&dest).map_err(|e| format!("复制到书库失败：{e}"))?;
+    if n > 0 {
+        dest_file
+            .write_all(&magic[..n])
+            .map_err(|e| format!("复制到书库失败：{e}"))?;
     }
+    std::io::copy(&mut src_file, &mut dest_file).map_err(|e| format!("复制到书库失败：{e}"))?;
+    Ok(path_to_string(&dest))
+}
+
+/// 移动端把用户选取的书复制到应用私有书库，桌面端直接使用原路径。
+fn resolve_import_path<R: Runtime>(src: &str, app: Option<&AppHandle<R>>) -> Result<String, String> {
+    let src_path = Path::new(src);
     #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         let lib = library_dir();
-        if src_path.starts_with(&lib) {
+        if src_path.is_file() && src_path.starts_with(&lib) {
             return Ok(src.to_string());
+        }
+        if is_content_uri(src) || !src_path.is_file() {
+            let app = app.ok_or_else(|| "内部错误：无法访问所选文件".to_string())?;
+            return copy_mobile_import_to_library(app, src);
         }
         let stem = src_path
             .file_stem()
@@ -268,7 +377,10 @@ fn resolve_import_path(src: &str) -> Result<String, String> {
     }
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
-        let _ = src_path;
+        if !src_path.is_file() {
+            return Err(format!("不是有效文件：{src}"));
+        }
+        let _ = app;
         Ok(src.to_string())
     }
 }
@@ -313,17 +425,20 @@ fn push_new_book_record(cfg: &mut super::AppConfigInfo, path: &str) {
 
 /// 批量导入：多选文件或文件夹一次加入书库（按 path 去重，忽略不支持的扩展名）。
 /// 返回导入后的完整书库列表，前端直接用它刷新界面。
-pub fn add_nov_records(paths: &[String]) -> Vec<NovelInfo> {
+pub fn add_nov_records<R: Runtime>(paths: &[String], app: Option<&AppHandle<R>>) -> Vec<NovelInfo> {
     let book_paths = collect_book_paths(paths);
-    add_nov_book_files(&book_paths).records
+    add_nov_book_files(&book_paths, app).records
 }
 
 /// 将已解析出的书籍文件路径写入书库（不再做文件夹展开）。
-pub fn add_nov_book_files(paths: &[String]) -> AddBookFilesResult {
+pub fn add_nov_book_files<R: Runtime>(
+    paths: &[String],
+    app: Option<&AppHandle<R>>,
+) -> AddBookFilesResult {
     let mut resolved_paths = Vec::with_capacity(paths.len());
     let records = with_config(|cfg| {
         for path in paths {
-            match resolve_import_path(path) {
+            match resolve_import_path(path, app) {
                 Ok(stored) => {
                     push_new_book_record(cfg, &stored);
                     resolved_paths.push(stored);
@@ -341,8 +456,8 @@ pub fn add_nov_book_files(paths: &[String]) -> AddBookFilesResult {
 
 /// 按文件路径列表导入书库（导入确认弹窗选定后的最终列表）
 #[tauri::command(async)]
-pub fn cfg_nov_add_book_files(paths: Vec<String>) -> AddBookFilesResult {
-    add_nov_book_files(&paths)
+pub fn cfg_nov_add_book_files(app: AppHandle, paths: Vec<String>) -> AddBookFilesResult {
+    add_nov_book_files(&paths, Some(&app))
 }
 
 /// 更新书籍显示名（EPUB 打开时用元数据 title 统一 `name` 字段，搜索口径一致）
@@ -729,6 +844,13 @@ mod tests {
         assert_eq!(info.progress_pct, Some(42));
         let back: NovelInfo = serde_json::from_str(&serde_json::to_string(&info).unwrap()).unwrap();
         assert_eq!(back.progress_pct, Some(42));
+    }
+
+    #[test]
+    fn content_uri_file_hint_and_importable_by_name() {
+        let uri = "content://com.example.provider/document/novel.txt";
+        assert_eq!(import_path_file_hint(uri), "novel.txt");
+        assert!(is_importable_book_source(uri));
     }
 
     #[test]

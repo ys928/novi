@@ -12,19 +12,23 @@ use tauri::Manager;
 pub fn run() {
     config::init_log();
 
-    let mut builder = tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_shell::init())
-        .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_fs::init())
-        .plugin(tauri_plugin_clipboard_manager::init());
-
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    {
-        builder = builder
-            .plugin(tauri_plugin_window_state::Builder::new().build())
-            .plugin(tauri_plugin_global_shortcut::Builder::new().build());
-    }
+    let builder = {
+        let base = tauri::Builder::default()
+            .plugin(tauri_plugin_opener::init())
+            .plugin(tauri_plugin_shell::init())
+            .plugin(tauri_plugin_dialog::init())
+            .plugin(tauri_plugin_fs::init())
+            .plugin(tauri_plugin_clipboard_manager::init());
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        {
+            base.plugin(tauri_plugin_window_state::Builder::new().build())
+                .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        }
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        {
+            base
+        }
+    };
 
     builder
         .setup(|app| {

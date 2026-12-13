@@ -75,7 +75,13 @@ async function mobile_pick_files_then_import() {
 	const selected = await dialog.open({
 		multiple: true,
 		title: t('importFlow.pickFilesTitle'),
-		filters: [{ name: t('library.ebookFilter'), extensions: ['txt', 'epub'] }],
+		pickerMode: 'document',
+		filters: [
+			{
+				name: t('library.ebookFilter'),
+				extensions: ['txt', 'epub', 'text/plain', 'application/epub+zip'],
+			},
+		],
 	});
 	if (selected === null) {
 		finish(null);
@@ -101,7 +107,13 @@ async function add_files() {
 	const selected = await dialog.open({
 		multiple: true,
 		title: t('importFlow.pickFilesTitle'),
-		filters: [{ name: t('library.ebookFilter'), extensions: ['txt', 'epub'] }],
+		pickerMode: 'document',
+		filters: [
+			{
+				name: t('library.ebookFilter'),
+				extensions: ['txt', 'epub', 'text/plain', 'application/epub+zip'],
+			},
+		],
 	});
 	if (selected === null) return;
 	const paths = Array.isArray(selected) ? selected : [selected];
