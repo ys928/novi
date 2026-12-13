@@ -669,7 +669,7 @@ function open_tag_from_menu() {
 						>
 							<span v-if="select_mode" class="sel-dot" :class="{ on: selected_ids.has(item.book_id) }" />
 							<div class="cover">
-								<img v-if="covers[item.book_id]" :src="covers[item.book_id]" alt="" draggable="false" />
+								<img v-if="covers[item.book_id]" :src="covers[item.book_id]" alt="" draggable="false">
 								<div v-else class="cover-fallback" :style="cover_style(item)">
 									<span class="fb-char">{{ item.name.slice(0, 1) }}</span>
 									<span class="fb-name">{{ item.name }}</span>
