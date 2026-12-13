@@ -319,9 +319,9 @@ pub fn set_nov_cover(book_id: &str, file_name: &str) {
     });
 }
 
-/// P2-3：covers 目录路径（配置目录 / xunyou / covers），不存在则创建
+/// P2-3：covers 目录路径（配置目录 / novi / covers），不存在则创建
 pub fn covers_dir() -> Option<std::path::PathBuf> {
-    let dir = dirs::config_dir()?.join("xunyou").join("covers");
+    let dir = dirs::config_dir()?.join("novi").join("covers");
     if !dir.exists() {
         std::fs::create_dir_all(&dir).ok()?;
     }
@@ -674,7 +674,7 @@ mod tests {
 
     #[test]
     fn collect_book_paths_shallow_folder_only_direct_children() {
-        let base = std::env::temp_dir().join(format!("xunyou_collect_{}", uuid::Uuid::new_v4()));
+        let base = std::env::temp_dir().join(format!("novi_collect_{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&base).unwrap();
         std::fs::write(base.join("root.txt"), b"x").unwrap();
         std::fs::write(base.join("skip.pdf"), b"x").unwrap();

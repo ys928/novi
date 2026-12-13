@@ -12,7 +12,7 @@ export const useLibraryStore = defineStore('library', () => {
 
 	function load_mode(): 'list' | 'grid' {
 		try {
-			const v = localStorage.getItem('xunyou.shelf.viewMode');
+			const v = localStorage.getItem('novi.shelf.viewMode');
 			if (v === 'grid' || v === 'list') return v;
 		} catch {
 			/* ignore */
@@ -22,7 +22,7 @@ export const useLibraryStore = defineStore('library', () => {
 
 	function load_sort(): 'recent' | 'title' | 'progress' {
 		try {
-			const v = localStorage.getItem('xunyou.shelf.sort');
+			const v = localStorage.getItem('novi.shelf.sort');
 			if (v === 'recent' || v === 'title' || v === 'progress') return v;
 		} catch {
 			/* ignore */
@@ -32,8 +32,8 @@ export const useLibraryStore = defineStore('library', () => {
 
 	watch([viewMode, sort], () => {
 		try {
-			localStorage.setItem('xunyou.shelf.viewMode', viewMode.value);
-			localStorage.setItem('xunyou.shelf.sort', sort.value);
+			localStorage.setItem('novi.shelf.viewMode', viewMode.value);
+			localStorage.setItem('novi.shelf.sort', sort.value);
 		} catch {
 			/* ignore */
 		}

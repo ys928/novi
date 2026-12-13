@@ -60,7 +60,7 @@ let installed = false;
 
 // P2-10：用户自定义键位覆盖（id → combo），localStorage 持久化；
 // 分发与展示统一走 effective_combo，未覆盖的键位使用默认定义
-const OVERRIDE_KEY = 'xunyou.hotkeys.v1';
+const OVERRIDE_KEY = 'novi.hotkeys.v1';
 const overrides = new Map<string, HotkeyCombo>();
 
 function is_valid_combo(c: unknown): c is HotkeyCombo {

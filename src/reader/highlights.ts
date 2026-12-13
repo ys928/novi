@@ -233,7 +233,7 @@ export function exportHighlightsJson(books: Array<{ meta: ExportBookMeta; highli
 export function exportHighlightsMarkdown(
 	books: Array<{ meta: ExportBookMeta; highlights: Highlight[]; chapterTitle?: (ch: number) => string }>,
 ): string {
-	const lines: string[] = ['# 寻幽 — 标注导出', ''];
+	const lines: string[] = ['# Novi — 标注导出', ''];
 	for (const b of books) {
 		lines.push(`## ${b.meta.name}`, '');
 		if (!b.highlights.length) {
@@ -254,7 +254,7 @@ export function exportHighlightsMarkdown(
 export function exportHighlightsTxt(
 	books: Array<{ meta: ExportBookMeta; highlights: Highlight[]; chapterTitle?: (ch: number) => string }>,
 ): string {
-	const lines: string[] = ['寻幽 — 标注导出', ''];
+	const lines: string[] = ['Novi — 标注导出', ''];
 	for (const b of books) {
 		lines.push(`【${b.meta.name}】`, '');
 		if (!b.highlights.length) {

@@ -232,7 +232,7 @@ async function export_as(fmt: 'json' | 'md' | 'txt') {
 	const defaultName =
 		scope.value === 'book' && novel_store.isopen
 			? `${novel_store.name}-annotations.${export_ext[fmt]}`
-			: `xunyou-annotations.${export_ext[fmt]}`;
+			: `novi-annotations.${export_ext[fmt]}`;
 	const path = await dialog.save({
 		defaultPath: defaultName,
 		filters: [{ name: '标注导出', extensions: [export_ext[fmt]] }],

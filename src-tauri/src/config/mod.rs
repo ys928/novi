@@ -172,7 +172,7 @@ pub fn flush_config() {
 /// 获取配置文件路径，不存在则创建空配置文件
 fn get_config_file_path() -> String {
     let s = dirs::config_dir().unwrap();
-    let p = s.as_path().join("xunyou");
+    let p = s.as_path().join("novi");
     if !p.exists() {
         std::fs::create_dir_all(&p).unwrap();
     }

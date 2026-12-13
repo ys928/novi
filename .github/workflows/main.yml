@@ -46,7 +46,7 @@ jobs:
                 owner: owner,
                 repo: repo,
                 release_id: release.id,
-                name: 'XunYou ' + tag,
+                name: 'Novi ' + tag,
                 body: changelog,
                 draft: false,
                 prerelease: false
@@ -57,7 +57,7 @@ jobs:
                 owner: owner,
                 repo: repo,
                 tag_name: tag,
-                name: 'XunYou ' + tag,
+                name: 'Novi ' + tag,
                 body: changelog,
                 draft: false,
                 prerelease: false

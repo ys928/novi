@@ -677,7 +677,7 @@ mod tests {
 
     #[test]
     fn epub_fixture_end_to_end() {
-        let dir = std::env::temp_dir().join(format!("xunyou-epub-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("novi-epub-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = build_fixture_epub(&dir);
 

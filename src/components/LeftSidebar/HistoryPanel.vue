@@ -15,7 +15,7 @@ const library_store = useLibraryStore();
 const props = withDefaults(defineProps<{ variant?: 'shelf' | 'history' }>(), { variant: 'history' });
 const panel_title = computed(() => (props.variant === 'shelf' ? '书架' : '历史记录'));
 const empty_text = computed(() =>
-	props.variant === 'shelf' ? '书架空空如也\n导入或打开一本小说开始寻幽' : '暂无阅读记录\n导入或打开一本小说开始寻幽',
+	props.variant === 'shelf' ? '书架空空如也\n导入或打开一本小说开始阅读' : '暂无阅读记录\n导入或打开一本小说开始阅读',
 );
 
 const ref_div_history_list = ref() as Ref<HTMLElement>;

@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { useNovelStore } from './novel';
 
-const KEY = 'xunyou.stats.v1';
+const KEY = 'novi.stats.v1';
 // 心跳粒度：每 15 秒累计一次（页面隐藏时暂停）
 const HEARTBEAT_MS = 15_000;
 

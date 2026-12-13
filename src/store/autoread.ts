@@ -2,8 +2,8 @@ import { defineStore } from 'pinia';
 import { ref, watch } from 'vue';
 import { useNovelStore } from './novel';
 
-const KEY_ENABLED = 'xunyou.autoread.enabled';
-const KEY_SPEED = 'xunyou.autoread.speed';
+const KEY_ENABLED = 'novi.autoread.enabled';
+const KEY_SPEED = 'novi.autoread.speed';
 
 function load_enabled(): boolean {
 	try {

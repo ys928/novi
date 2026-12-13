@@ -8,13 +8,13 @@ export type NavTab = 'library' | 'discover' | 'history' | 'bookmark' | 'settings
 
 const CORE_TABS: Array<NavTab> = ['library', 'discover', 'history', 'bookmark', 'settings'];
 
-const KEY_NAV_TAB = 'xunyou.layout.navTab';
-const KEY_NAV_COLLAPSED = 'xunyou.layout.navCollapsed';
-const KEY_SECONDARY_OPEN = 'xunyou.layout.secondaryOpen';
-const KEY_SECONDARY_WIDTH = 'xunyou.layout.secondaryWidth';
-const KEY_TURN_ZONE_ENABLED = 'xunyou.layout.turnZoneEnabled';
-const KEY_TURN_ZONE_WIDTH = 'xunyou.layout.turnZoneWidth';
-const KEY_CHROME_AUTOHIDE = 'xunyou.layout.chromeAutoHide';
+const KEY_NAV_TAB = 'novi.layout.navTab';
+const KEY_NAV_COLLAPSED = 'novi.layout.navCollapsed';
+const KEY_SECONDARY_OPEN = 'novi.layout.secondaryOpen';
+const KEY_SECONDARY_WIDTH = 'novi.layout.secondaryWidth';
+const KEY_TURN_ZONE_ENABLED = 'novi.layout.turnZoneEnabled';
+const KEY_TURN_ZONE_WIDTH = 'novi.layout.turnZoneWidth';
+const KEY_CHROME_AUTOHIDE = 'novi.layout.chromeAutoHide';
 
 function load_nav_tab(): NavTab {
 	try {

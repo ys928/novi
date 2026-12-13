@@ -114,7 +114,7 @@ function toggle_theme() {
 	<div class="TopBar" data-tauri-drag-region @mouseenter="cursor_store.set_style('default')">
 		<div class="app_info">
 			<img src="/src/assets/app-icon.png" alt="app-icon" />
-			<span data-tauri-drag-region class="brand">寻幽</span>
+			<span data-tauri-drag-region class="brand">Novi</span>
 			<button class="shelf-btn" title="书架" @click="go_library">
 				<el-icon size="15"><Reading /></el-icon>
 				<span>书架</span>

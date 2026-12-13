@@ -1,9 +1,9 @@
 [package]
-name = "xunyou"
+name = "novi"
 # The real version lives in ../package.json; tauri.conf.json points to it
 # ("version": "../package.json") and tauri-build injects it at build time.
 version = "0.0.0"
-description = "xunyou"
+description = "novi"
 authors = ["ys928"]
 license = "MIT"
 repository = "https://github.com/ys928/XunYou"
@@ -16,7 +16,7 @@ edition = "2021"
 # The `_lib` suffix may seem redundant but it is necessary
 # to make the lib name unique and wouldn't conflict with the bin name.
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
-name = "xunyou_lib"
+name = "novi_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

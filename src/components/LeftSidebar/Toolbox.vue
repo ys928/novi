@@ -12,8 +12,8 @@ const busy = ref(false);
 async function export_backup() {
 	if (busy.value) return;
 	const path = await dialog.save({
-		defaultPath: 'xunyou-backup.json',
-		filters: [{ name: '寻幽备份', extensions: ['json'] }],
+		defaultPath: 'novi-backup.json',
+		filters: [{ name: 'Novi 备份', extensions: ['json'] }],
 	});
 	if (!path) return;
 	busy.value = true;
@@ -32,7 +32,7 @@ async function import_backup() {
 	if (busy.value) return;
 	const selected = await dialog.open({
 		multiple: false,
-		filters: [{ name: '寻幽备份', extensions: ['json'] }],
+		filters: [{ name: 'Novi 备份', extensions: ['json'] }],
 	});
 	if (!selected || Array.isArray(selected)) return;
 	const ret = await ElMessageBox.confirm(
