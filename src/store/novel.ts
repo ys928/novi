@@ -6,8 +6,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { useShowStore } from './show';
 import { useStyleStore } from './style';
 import { ElMessage } from 'element-plus';
-import * as dialog from '@tauri-apps/plugin-dialog';
-import * as fs from '@tauri-apps/plugin-fs';
+import * as dialog from '../platform/dialog';
+import * as fs from '../platform/fs';
 import { spine_idx_from_cfi } from '../reader/cfi';
 
 type Chapter = {

@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { useLibraryStore } from '../../store/library';
 import { useLayoutStore } from '../../store/layout';
 import { ElMessage, ElIcon } from 'element-plus';
-import * as dialog from '@tauri-apps/plugin-dialog';
+import * as dialog from '../../platform/dialog';
 import { import_to_library, import_result_message } from '../../composables/useBookImport';
 
 const { t } = useI18n();

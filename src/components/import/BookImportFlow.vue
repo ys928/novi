@@ -13,7 +13,8 @@ import {
 	is_folder_selection,
 } from '../../composables/bookImportFlow';
 import { Novel } from '../../api/novel';
-import * as dialog from '@tauri-apps/plugin-dialog';
+import * as dialog from '../../platform/dialog';
+import { platform_features } from '../../platform/features';
 import { ElDialog, ElButton, ElIcon, ElMessage } from 'element-plus';
 import { Document, Folder, Delete, ArrowLeft, ArrowRight, FolderOpened } from '@element-plus/icons-vue';
 
@@ -222,7 +223,7 @@ function on_confirm_closed() {
 				<el-icon><Document /></el-icon>
 				{{ $t('importFlow.addFiles') }}
 			</button>
-			<button type="button" class="pick-btn" :disabled="scanning" @click="add_folders">
+			<button v-if="platform_features.folderImport" type="button" class="pick-btn" :disabled="scanning" @click="add_folders">
 				<el-icon><FolderOpened /></el-icon>
 				{{ $t('importFlow.addFolder') }}
 			</button>

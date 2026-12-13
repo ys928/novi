@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import { readDir } from '@tauri-apps/plugin-fs';
+import { readDir } from '../platform/fs';
 import * as path from '@tauri-apps/api/path';
 export type NovelInfo = {
 	name: string;

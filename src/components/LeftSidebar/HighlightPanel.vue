@@ -2,8 +2,8 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
-import { writeTextFile } from '@tauri-apps/plugin-fs';
-import * as dialog from '@tauri-apps/plugin-dialog';
+import { writeTextFile } from '../../platform/fs';
+import * as dialog from '../../platform/dialog';
 import { useNovelStore } from '../../store/novel';
 import { useLibraryStore } from '../../store/library';
 import { Novel, Highlight, LibraryRecord } from '../../api/novel';

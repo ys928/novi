@@ -1,4 +1,4 @@
-import * as dialog from '@tauri-apps/plugin-dialog';
+import * as dialog from '../platform/dialog';
 import { Novel, LibraryRecord } from '../api/novel';
 import { run_book_import, type BookImportMode } from './bookImportFlow';
 import { i18n } from '../i18n';

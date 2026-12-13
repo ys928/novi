@@ -9,9 +9,7 @@ import { useLayoutStore } from '../store/layout';
 import { Novel, LibraryRecord } from '../api/novel';
 import { Sunny, Moon, Reading, Setting } from '@element-plus/icons-vue';
 import { ElMessage, ElIcon, ElPopover } from 'element-plus';
-import { is_mobile_tauri } from '../platform/tauri';
-
-const mobile_shell = is_mobile_tauri();
+import { platform_features } from '../platform/features';
 const { t } = useI18n();
 const appWindow: WebviewWindow | null = (() => {
 	try {
@@ -187,7 +185,7 @@ function toggle_theme() {
 			>
 				<el-icon size="16"><Moon v-if="style_mode" /><Sunny v-else /></el-icon>
 			</button>
-			<div v-if="!mobile_shell" class="mmc">
+			<div v-if="platform_features.windowChrome" class="mmc">
 				<button class="win-btn min" :title="$t('topBar.minimize')" @click="WinMin">
 					<el-icon size="14">
 						<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">

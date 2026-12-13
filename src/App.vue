@@ -19,9 +19,7 @@ import { useLayoutStore } from './store/layout';
 import { useChromeAutoHide } from './composables/useChromeAutoHide';
 import { useHotkeys } from './composables/useHotkeys';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
-import { is_mobile_tauri } from './platform/tauri';
-
-const mobile_shell = is_mobile_tauri();
+import { platform_features } from './platform/features';
 
 type app_style = {
 	font_size: number;
@@ -53,6 +51,7 @@ const { chrome_top, chrome_bottom } = useChromeAutoHide();
 // 各阅读器的翻页 / 滚动键在对应阅读器组件内注册；输入框内不劫持由注册表统一处理。
 const { register } = useHotkeys();
 
+if (platform_features.desktopHotkeys) {
 register({
 	id: 'global.find',
 	keys: 'Ctrl+F',
@@ -97,9 +96,8 @@ register({
 	handler: () => layout_store.toggle_settings(),
 });
 
-if (!mobile_shell) {
-	register({
-		id: 'global.fullscreen',
+register({
+	id: 'global.fullscreen',
 		keys: 'F11',
 		combo: { key: 'F11' },
 		handler: () => {
@@ -109,7 +107,7 @@ if (!mobile_shell) {
 	});
 }
 
-// Esc：先关右侧抽屉，再退专注
+// Esc：先关右侧抽屉，再退专注（移动外接键盘仍可用）
 register({
 	id: 'global.escape',
 	keys: 'Esc',

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { Novel } from '../../api/novel';
 import { useLibraryStore } from '../../store/library';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import * as dialog from '@tauri-apps/plugin-dialog';
+import * as dialog from '../../platform/dialog';
 
 const { t } = useI18n();
 const library_store = useLibraryStore();

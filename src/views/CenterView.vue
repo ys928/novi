@@ -14,8 +14,9 @@ import { Novel } from '../api/novel';
 import { resolve_books_for_open } from '../composables/useBookImport';
 import { useHotkeys } from '../composables/useHotkeys';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import * as dialog from '@tauri-apps/plugin-dialog';
-import * as fs from '@tauri-apps/plugin-fs';
+import * as dialog from '../platform/dialog';
+import * as fs from '../platform/fs';
+import { platform_features } from '../platform/features';
 
 const { t } = useI18n();
 const show_store = useShowStore();
@@ -42,19 +43,21 @@ const reader_kind = computed(() => {
 // P1-4：快捷键统一走 useHotkeys 注册表（Esc 退专注已由全局注册表处理）
 const { register } = useHotkeys();
 
-register({
-	id: 'app.open-book',
-	keys: 'Ctrl+O',
-	combo: { key: 'o', ctrl: true },
-	handler: () => void open_book_dialog(),
-});
+if (platform_features.desktopHotkeys) {
+	register({
+		id: 'app.open-book',
+		keys: 'Ctrl+O',
+		combo: { key: 'o', ctrl: true },
+		handler: () => void open_book_dialog(),
+	});
 
-register({
-	id: 'app.close-book',
-	keys: 'Ctrl+X',
-	combo: { key: 'x', ctrl: true },
-	handler: () => void close_book_confirm(),
-});
+	register({
+		id: 'app.close-book',
+		keys: 'Ctrl+X',
+		combo: { key: 'x', ctrl: true },
+		handler: () => void close_book_confirm(),
+	});
+}
 
 async function open_book_dialog() {
 	await open_imported_paths();
@@ -122,15 +125,17 @@ onMounted(async () => {
 		}
 	});
 
-	event
-		.listen<Array<string>>('tauri://drag-drop', (e) => {
-			const paths = (e.payload as { paths?: string[] }).paths;
-			if (!paths || paths.length === 0) return;
-			void open_imported_paths(paths);
-		})
-		.then((unlisten) => {
-			unlisten_drag_drop = unlisten;
-		});
+	if (platform_features.fileDrop) {
+		event
+			.listen<Array<string>>('tauri://drag-drop', (e) => {
+				const paths = (e.payload as { paths?: string[] }).paths;
+				if (!paths || paths.length === 0) return;
+				void open_imported_paths(paths);
+			})
+			.then((unlisten) => {
+				unlisten_drag_drop = unlisten;
+			});
+	}
 });
 
 onUnmounted(() => {

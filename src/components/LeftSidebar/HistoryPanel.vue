@@ -7,7 +7,7 @@ import { useLibraryStore } from '../../store/library';
 import { useLocaleStore } from '../../store/locale';
 import { Novel, LibraryRecord } from '../../api/novel';
 import { ElScrollbar, ElInput, ElSelect, ElOption, ElMessage, ElDialog, ElButton, ElMessageBox } from 'element-plus';
-import * as dialog from '@tauri-apps/plugin-dialog';
+import * as dialog from '../../platform/dialog';
 import { import_to_library, import_result_message } from '../../composables/useBookImport';
 
 const { t } = useI18n();
