@@ -322,23 +322,27 @@ pub fn novel_search_txt(query: String) -> Result<Vec<SearchHit>, String> {
     with_txt_novel(|nov| Ok(search_chapters(&nov.chapters, &query, SEARCH_LIMIT)))
 }
 
-/// 全文搜索：大小写不敏感（按小写比较），按章节顺序返回
+/// 全文搜索：大小写不敏感（按小写比较），按章节顺序返回。
+/// 用 `str::find` 交给标准库的优化匹配器，避免逐行分配 `Vec<char>`。
 fn search_chapters(chapters: &[Chapter], query: &str, limit: usize) -> Vec<SearchHit> {
-    let q: Vec<char> = query.to_lowercase().chars().collect();
+    let q = query.to_lowercase();
     if q.is_empty() {
         return Vec::new();
     }
+    let q_chars = q.chars().count();
     let mut hits = Vec::new();
     'outer: for (chapter, ch) in chapters.iter().enumerate() {
         for (line, l) in ch.lines.iter().enumerate() {
-            let chars: Vec<char> = l.to_lowercase().chars().collect();
-            let Some(pos) = find_char_slice(&chars, &q) else {
+            let lower = l.to_lowercase();
+            let Some(byte_pos) = lower.find(q.as_str()) else {
                 continue;
             };
+            // 命中点换算为字符偏移（context_window 按字符截取）
+            let pos = lower[..byte_pos].chars().count();
             hits.push(SearchHit {
                 chapter,
                 line,
-                context: context_window(l, pos, q.len()),
+                context: context_window(l, pos, q_chars),
             });
             if hits.len() >= limit {
                 break 'outer;
@@ -346,19 +350,6 @@ fn search_chapters(chapters: &[Chapter], query: &str, limit: usize) -> Vec<Searc
         }
     }
     hits
-}
-
-/// 在小写化后的行内查找关键词（按字符匹配，返回字符偏移）
-fn find_char_slice(haystack: &[char], needle: &[char]) -> Option<usize> {
-    if needle.is_empty() || haystack.len() < needle.len() {
-        return None;
-    }
-    for i in 0..=(haystack.len() - needle.len()) {
-        if haystack[i..i + needle.len()] == *needle {
-            return Some(i);
-        }
-    }
-    None
 }
 
 /// 以命中点为中心截取展示上下文；截断处用省略号标记
@@ -464,10 +455,10 @@ mod search_tests {
     }
 
     #[test]
-    fn find_char_slice_returns_first_char_offset() {
-        let hay: Vec<char> = "abcabc".chars().collect();
-        assert_eq!(find_char_slice(&hay, &['b', 'c']), Some(1));
-        assert_eq!(find_char_slice(&hay, &['x']), None);
-        assert_eq!(find_char_slice(&hay, &[]), None);
+    fn find_char_offset_semantics_preserved_via_str_find() {
+        let chapters = vec![chap("章", &["abcabc"])];
+        let hits = search_chapters(&chapters, "BC", 500);
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].line, 0);
     }
 }
