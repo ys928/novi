@@ -29,7 +29,7 @@ import {
 	segmentHighlightRanges,
 	txtBookmarkFromSelection,
 } from '../../reader/highlights';
-import { useHighlightCapture } from '../../composables/useHighlightCapture';
+import { useHighlightCapture, getCurrentDateTime, generateUUID } from '../../composables/useHighlightCapture';
 import SelectionActionMenu from './SelectionActionMenu.vue';
 import { findEpubPageByCfi, paginateEpubChapter } from '../../reader/epubPaginate';
 import {
@@ -1048,25 +1048,6 @@ async function fun_add_bookmark() {
 	bookmark.label = '';
 	bookmark.cfi = null;
 	show_edit_remark.value = true;
-}
-
-function getCurrentDateTime() {
-	const currentDate = new Date();
-	const year = currentDate.getFullYear();
-	const month = currentDate.getMonth() + 1;
-	const day = currentDate.getDate();
-	const hours = String(currentDate.getHours()).padStart(2, '0');
-	const minutes = String(currentDate.getMinutes()).padStart(2, '0');
-	const seconds = String(currentDate.getSeconds()).padStart(2, '0');
-	return year + '/' + month + '/' + day + ' ' + hours + ':' + minutes + ':' + seconds;
-}
-
-function generateUUID() {
-	return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-		const r = (Math.random() * 16) | 0,
-			v = c === 'x' ? r : (r & 0x3) | 0x8;
-		return v.toString(16);
-	});
 }
 
 function onNegativeClick() {

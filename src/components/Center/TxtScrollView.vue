@@ -17,7 +17,7 @@ import {
 	segmentHighlightRanges,
 	txtBookmarkFromSelection,
 } from '../../reader/highlights';
-import { useHighlightCapture } from '../../composables/useHighlightCapture';
+import { useHighlightCapture, getCurrentDateTime, generateUUID } from '../../composables/useHighlightCapture';
 import SelectionActionMenu from './SelectionActionMenu.vue';
 import { stripCountFor } from '../../reader/indent';
 
@@ -332,20 +332,6 @@ async function fun_jump(chap: number, line: number) {
 	show_store.set_prompt(false);
 	pending_line = line;
 	await novel_store.set_show_chapter(chap);
-}
-
-function getCurrentDateTime() {
-	const d = new Date();
-	const pad = (n: number) => String(n).padStart(2, '0');
-	return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-}
-
-function generateUUID() {
-	return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-		const r = (Math.random() * 16) | 0;
-		const v = c === 'x' ? r : (r & 0x3) | 0x8;
-		return v.toString(16);
-	});
 }
 
 function fun_add_bookmark() {

@@ -354,7 +354,6 @@ export const useNovelStore = defineStore('novel', () => {
 	async function add_bookmark(mark: Bookmark) {
 		const m = { ...mark };
 		bookmark.value.push(m);
-		console.log(bookmark.value);
 
 		await Novel.add_bookmark(m);
 	}

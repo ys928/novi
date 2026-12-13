@@ -9,7 +9,7 @@ import { useLayoutStore } from '../../store/layout';
 import { build_cfi, resolve_cfi } from '../../reader/cfi';
 import { Bookmark } from '../../api/novel';
 import { captureEpubSelection, epubChapterHtmlWithHighlights } from '../../reader/highlights';
-import { useHighlightCapture } from '../../composables/useHighlightCapture';
+import { useHighlightCapture, getCurrentDateTime, generateUUID } from '../../composables/useHighlightCapture';
 import SelectionActionMenu from './SelectionActionMenu.vue';
 import { useHotkeys } from '../../composables/useHotkeys';
 import { ElMessage, ElInput, ElDialog, ElButton } from 'element-plus';
@@ -303,20 +303,6 @@ async function fun_jump(chap: number, _line: number) {
 function on_content_click(e: MouseEvent) {
 	const a = (e.target as HTMLElement).closest('a');
 	if (a) e.preventDefault();
-}
-
-function getCurrentDateTime() {
-	const d = new Date();
-	const pad = (n: number) => String(n).padStart(2, '0');
-	return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-}
-
-function generateUUID() {
-	return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-		const r = (Math.random() * 16) | 0;
-		const v = c === 'x' ? r : (r & 0x3) | 0x8;
-		return v.toString(16);
-	});
 }
 
 function fun_add_bookmark() {

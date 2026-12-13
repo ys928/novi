@@ -5,6 +5,7 @@ import { reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useNovelStore } from '../store/novel';
 import { Bookmark } from '../api/novel';
+import { generateUUID, getCurrentDateTime } from '../composables/useHighlightCapture';
 import { ElMessage, ElInput, ElDialog, ElButton } from 'element-plus';
 
 const { t } = useI18n();
@@ -22,20 +23,6 @@ const form = reactive<Bookmark>({
 	cfi: null,
 });
 
-function generateUUID() {
-	return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-		const r = (Math.random() * 16) | 0;
-		const v = c === 'x' ? r : (r & 0x3) | 0x8;
-		return v.toString(16);
-	});
-}
-
-function current_datetime() {
-	const d = new Date();
-	const pad = (n: number) => String(n).padStart(2, '0');
-	return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-}
-
 function quick_add() {
 	if (!novel_store.isopen) {
 		ElMessage.info(t('reader.openBookForBookmark'));
@@ -45,7 +32,7 @@ function quick_add() {
 	form.id = generateUUID();
 	form.chapter = novel_store.cur_ch_idx;
 	form.line = novel_store.format === 'epub' ? 0 : Math.max(0, novel_store.cur_line_idx);
-	form.datetime = current_datetime();
+	form.datetime = getCurrentDateTime();
 	form.cfi = novel_store.format === 'epub' ? novel_store.epub_cfi || null : null;
 	const chapter_title =
 		novel_store.format === 'epub'
