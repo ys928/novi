@@ -25,8 +25,8 @@ export const platform_features = {
 	touchChrome: mobile,
 	/** 左侧二级面板拖宽分割线 */
 	sidebarResize: !mobile,
-	/** 未保存偏好时左二级是否默认展开 */
-	defaultSecondaryOpen: !mobile,
+	/** 未保存偏好时左二级是否默认展开（移动未开书时默认进书架，避免空白欢迎页） */
+	defaultSecondaryOpen: mobile,
 	/** 打开书籍后是否自动展开目录面板 */
 	autoOpenTocOnBookOpen: !mobile,
 	/** 未保存偏好时的默认阅读模式 */

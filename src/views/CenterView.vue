@@ -159,7 +159,11 @@ onUnmounted(() => {
 				<View v-else />
 			</div>
 		</div>
-		<ShowInfo v-show="show_store.show_prompt" @open-book="() => open_imported_paths()" />
+		<!-- 移动端：底栏即可进书架导入，不再叠欢迎层（易在关面板时误触露出） -->
+		<ShowInfo
+			v-show="show_store.show_prompt && platform_features.desktopHotkeys"
+			@open-book="() => open_imported_paths()"
+		/>
 	</div>
 </template>
 

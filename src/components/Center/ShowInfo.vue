@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { platform_features } from '../../platform/features';
-
 defineEmits<{
 	'open-book': [];
 }>();
@@ -8,15 +6,11 @@ defineEmits<{
 
 <template>
 	<div class="Init_info">
-		<div v-if="platform_features.desktopHotkeys" class="shortcuts">
+		<div class="shortcuts">
 			<div class="row"><span class="keys">Ctrl + O</span><span class="desc">{{ $t('shortcutsWelcome.openBook') }}</span></div>
 			<div class="row"><span class="keys">Ctrl + X</span><span class="desc">{{ $t('shortcutsWelcome.closeBook') }}</span></div>
 			<div class="row"><span class="keys">← / ↑</span><span class="desc">{{ $t('shortcutsWelcome.prevPage') }}</span></div>
 			<div class="row"><span class="keys">→ / ↓</span><span class="desc">{{ $t('shortcutsWelcome.nextPage') }}</span></div>
-		</div>
-		<div v-else class="mobile-welcome">
-			<p class="hint">{{ $t('shortcutsWelcome.mobileHint') }}</p>
-			<button type="button" class="open-btn" @click="$emit('open-book')">{{ $t('shortcutsWelcome.mobileOpen') }}</button>
 		</div>
 	</div>
 </template>
@@ -59,32 +53,5 @@ defineEmits<{
 		white-space: nowrap;
 	}
 
-	.mobile-welcome {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 16px;
-		padding: 24px;
-		text-align: center;
-		max-width: 20rem;
-	}
-
-	.hint {
-		margin: 0;
-		font-size: 14px;
-		line-height: 1.5;
-		color: var(--text-color1);
-	}
-
-	.open-btn {
-		border: none;
-		border-radius: 8px;
-		padding: 10px 20px;
-		font-size: 14px;
-		font-weight: 500;
-		color: var(--base-bgc);
-		background: var(--accent, #409eff);
-		cursor: pointer;
-	}
 }
 </style>

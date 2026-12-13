@@ -17,6 +17,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { useStyleStore } from './store/style';
 import { useCursorStore } from './store/cursor';
 import { useLayoutStore } from './store/layout';
+import { useNovelStore } from './store/novel';
 import { useChromeAutoHide } from './composables/useChromeAutoHide';
 import { useHotkeys } from './composables/useHotkeys';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
@@ -41,6 +42,7 @@ type app_style = {
 const style_store = useStyleStore();
 const cursor_store = useCursorStore();
 const layout_store = useLayoutStore();
+const novel_store = useNovelStore();
 const locale_store = useLocaleStore();
 const { isMobile } = useAppShell();
 const element_locale = computed(() => (locale_store.locale === 'zh-CN' ? zhCn : en));
@@ -159,6 +161,10 @@ onMounted(() => {
 		return false;
 	};
 	document.addEventListener('keydown', on_document_keydown);
+	// 旧版本地偏好可能存了「面板收起」，未开书时会露出已废弃的欢迎层
+	if (isMobile.value && !novel_store.isopen && !layout_store.secondaryOpen) {
+		layout_store.open_secondary('library');
+	}
 });
 
 onUnmounted(() => {
