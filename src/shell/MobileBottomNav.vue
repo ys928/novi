@@ -68,6 +68,7 @@ function is_active(item: TabItem): boolean {
 }
 
 function on_tab_click(item: TabItem) {
+	layout_store.set_settings_open(false);
 	if (item.id === 'reader') {
 		layout_store.close_secondary();
 		return;

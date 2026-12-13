@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { storeToRefs } from 'pinia';
 import { useLayoutStore } from '../store/layout';
 import { useMobileOverlayStore } from '../store/mobileOverlay';
 import NavPanelHost from './NavPanelHost.vue';
@@ -8,17 +9,15 @@ import { mobile_panel_title_key } from './navModel';
 
 const { t } = useI18n();
 const layout_store = useLayoutStore();
+const { navTab } = storeToRefs(layout_store);
 const overlay_store = useMobileOverlayStore();
 
 const head_title = computed(() => {
 	if (overlay_store.customTitle) return overlay_store.customTitle;
-	return t(mobile_panel_title_key(layout_store.navTab));
+	return t(mobile_panel_title_key(navTab.value));
 });
 
-watch(
-	() => layout_store.navTab,
-	() => overlay_store.set_custom_title(null),
-);
+watch(navTab, () => overlay_store.set_custom_title(null));
 </script>
 
 <template>
@@ -29,7 +28,7 @@ watch(
 		</header>
 		<div id="mobile-overlay-toolbar-search" class="overlay-search" />
 		<div class="overlay-body">
-			<NavPanelHost :tab="layout_store.navTab" />
+			<NavPanelHost :key="navTab" :tab="navTab" />
 		</div>
 	</div>
 </template>

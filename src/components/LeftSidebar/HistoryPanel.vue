@@ -307,6 +307,7 @@ watch(
 	() => props.variant,
 	() => {
 		mobile_search_open.value = false;
+		exit_select_mode();
 	},
 );
 
@@ -393,6 +394,7 @@ watch(view_mode, () => {
 onUnmounted(() => {
 	document.removeEventListener('click', on_document_click);
 	clear_long_press();
+	mobile_search_open.value = false;
 	if (isMobile.value) mobile_overlay.set_custom_title(null);
 });
 

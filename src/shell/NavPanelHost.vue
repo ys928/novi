@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { type Component, computed } from 'vue';
 import HistoryPanel from '../components/LeftSidebar/HistoryPanel.vue';
 import DiscoverPanel from '../components/LeftSidebar/DiscoverPanel.vue';
 import AppSettingsPanel from '../components/LeftSidebar/AppSettingsPanel.vue';
@@ -7,17 +8,49 @@ import BookmarkSidebar from '../components/LeftSidebar/BookmarkSidebar.vue';
 import FindPanel from '../components/LeftSidebar/FindPanel.vue';
 import type { NavTab } from '../store/layout';
 
-defineProps<{
+const props = defineProps<{
 	tab: NavTab;
 }>();
+
+type PanelEntry = { component: Component; props?: Record<string, unknown> };
+
+const active_panel = computed((): PanelEntry | null => {
+	switch (props.tab) {
+		case 'library':
+			return { component: HistoryPanel, props: { variant: 'shelf' } };
+		case 'history':
+			return { component: HistoryPanel, props: { variant: 'history' } };
+		case 'discover':
+			return { component: DiscoverPanel };
+		case 'bookmark':
+			return { component: BookmarkSidebar };
+		case 'settings':
+			return { component: AppSettingsPanel };
+		case 'toc':
+			return { component: Catalogue };
+		case 'find':
+			return { component: FindPanel };
+		default:
+			return null;
+	}
+});
 </script>
 
 <template>
-	<HistoryPanel v-if="tab === 'library'" variant="shelf" />
-	<DiscoverPanel v-else-if="tab === 'discover'" />
-	<HistoryPanel v-else-if="tab === 'history'" variant="history" />
-	<BookmarkSidebar v-else-if="tab === 'bookmark'" />
-	<AppSettingsPanel v-else-if="tab === 'settings'" />
-	<Catalogue v-else-if="tab === 'toc'" />
-	<FindPanel v-else-if="tab === 'find'" />
+	<component
+		v-if="active_panel"
+		:is="active_panel.component"
+		:key="tab"
+		v-bind="active_panel.props"
+		class="nav-panel-host-root"
+	/>
 </template>
+
+<style scoped>
+.nav-panel-host-root {
+	height: 100%;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+</style>
