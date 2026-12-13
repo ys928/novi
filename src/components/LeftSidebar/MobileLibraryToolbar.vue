@@ -40,7 +40,13 @@ function on_menu(cmd: string) {
 	>
 		<el-icon :size="22"><Search /></el-icon>
 	</button>
-	<el-dropdown trigger="click" @command="on_menu">
+	<el-dropdown
+		trigger="click"
+		placement="bottom-end"
+		popper-class="mobile-library-dropdown"
+		:popper-options="{ modifiers: [{ name: 'offset', options: { offset: [-12, 8] } }] }"
+		@command="on_menu"
+	>
 		<button type="button" class="mobile-overlay-icon-btn" :aria-label="t('mobileNav.more')">
 			<el-icon :size="22"><MoreFilled /></el-icon>
 		</button>

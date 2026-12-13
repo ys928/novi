@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useAppShell } from '../../composables/useAppShell';
 useI18n();
 import Bookmark from './Bookmark.vue';
 import HighlightPanel from './HighlightPanel.vue';
 
 const sub = ref<'bookmark' | 'highlight'>('bookmark');
+const { isMobile } = useAppShell();
 </script>
 
 <template>
-	<div class="BookmarkSidebar">
+	<div class="BookmarkSidebar" :class="{ 'is-mobile': isMobile }">
 		<div class="sub-tabs">
 			<button type="button" :class="{ on: sub === 'bookmark' }" @click="sub = 'bookmark'">
 				{{ $t('bookmarkPanel.bookmark') }}
@@ -51,6 +53,17 @@ const sub = ref<'bookmark' | 'highlight'>('bookmark');
 				background: var(--active-color);
 				color: var(--accent-strong);
 			}
+		}
+	}
+
+	&.is-mobile .sub-tabs {
+		margin: 18px 16px 10px;
+
+		button {
+			min-height: 32px;
+			padding: 4px 8px;
+			font-size: 12px;
+			line-height: 1.3;
 		}
 	}
 

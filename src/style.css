@@ -304,8 +304,7 @@ body {
 }
 
 /* —— Mobile shell chrome —— */
-.mobile-panel-search-input,
-.mobile-head-search-input {
+.mobile-panel-search-input {
 	width: 100%;
 
 	.el-input__wrapper {
@@ -316,8 +315,22 @@ body {
 	}
 }
 
-.mobile-head-search-input .el-input__wrapper {
-	min-height: 40px;
+.mobile-head-search-input {
+	width: 100%;
+
+	.el-input__wrapper {
+		min-height: 34px;
+		padding: 0 10px;
+		border-radius: var(--radius-md);
+		box-shadow: none;
+		background: var(--surface-raised);
+	}
+
+	.el-input__inner {
+		height: 32px;
+		font-size: 14px;
+		line-height: 32px;
+	}
 }
 
 .mobile-overlay-icon-btn {
@@ -380,9 +393,24 @@ body {
 	}
 }
 
-[data-shell='mobile'] .BookmarkSidebar .sub-tabs button {
-	min-height: var(--tap-min, 44px);
-	font-size: 13px;
+[data-shell='mobile'] .mobile-library-dropdown.el-dropdown__popper {
+	margin-right: 6px;
+}
+
+[data-shell='mobile'] .mobile-library-dropdown .el-dropdown-menu {
+	padding: 6px 0;
+	min-width: 168px;
+}
+
+[data-shell='mobile'] .mobile-library-dropdown .el-dropdown-menu__item {
+	padding: 10px 18px;
+	font-size: 14px;
+	line-height: 1.35;
+}
+
+[data-shell='mobile'] .mobile-library-dropdown .el-dropdown-menu__item.is-active-sort {
+	color: var(--accent-strong);
+	font-weight: 500;
 }
 
 [data-shell='mobile'] .ReaderControls.mobile-reader-bar {

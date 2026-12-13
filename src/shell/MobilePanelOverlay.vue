@@ -127,6 +127,7 @@ watch(navTab, () => {
 			align-items: center;
 			gap: 2px;
 			min-height: var(--tap-min, 44px);
+			padding-right: 6px;
 		}
 	}
 
