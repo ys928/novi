@@ -60,23 +60,29 @@ function paginateUnitQueue(
 		measurer.innerHTML = '';
 	};
 
+	// 索引游标代替 shift()/unshift()，避免长章节 O(n²) 头部搬移
 	const work = queue.slice();
-	while (work.length) {
-		const unit = work.shift() as Unit;
+	let i = 0;
+	while (i < work.length) {
+		const unit = work[i];
 		const el = unitElement(unit) as HTMLElement | null;
-		if (!el) continue;
+		if (!el) {
+			i++;
+			continue;
+		}
 		measurer.appendChild(el);
 
 		if (measurer.scrollHeight <= pageHeight + 1) {
 			if (!acc.length) curStartCfi = unit.startCfi(0);
 			acc.push(el.outerHTML);
+			i++;
 			continue;
 		}
 
 		if (acc.length) {
 			measurer.removeChild(el);
 			flush();
-			work.unshift(unit);
+			// unit 仍留在 work[i]，下一轮换到空页重新测量
 			continue;
 		}
 
@@ -84,6 +90,7 @@ function paginateUnitQueue(
 			curStartCfi = unit.startCfi(0);
 			acc.push(unit.html);
 			flush();
+			i++;
 			continue;
 		}
 
@@ -95,6 +102,7 @@ function paginateUnitQueue(
 			curStartCfi = unit.startCfi(0);
 			acc.push(el.outerHTML);
 			flush();
+			i++;
 			continue;
 		}
 
@@ -102,12 +110,12 @@ function paginateUnitQueue(
 		curStartCfi = unit.startCfi(0);
 		acc.push(el.outerHTML);
 		flush();
-		work.unshift({
+		work[i] = {
 			html: elementHtml(unit.html, unit.text.slice(cut)),
 			startCfi: (offset) => unit.startCfi(cut + offset),
 			splittable: true,
 			text: unit.text.slice(cut),
-		});
+		};
 	}
 	flush();
 	return { pages, startCfis };

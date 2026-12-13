@@ -178,26 +178,31 @@ export function paginateBlockQueue(
 
 	const pageUsed = () => measurer.scrollHeight;
 
-	while (work.length) {
-		const block = work.shift() as PageBlock;
+	// 用索引游标代替 shift()/unshift()：长章节下数组头部搬移是 O(n²)，
+	// 游标原地读、原地写回（块切分时 work[i] = tail），保持原语义。
+	let i = 0;
+	while (i < work.length) {
+		const block = work[i];
 		const el = makeEl(block, lines, stripIndent);
 		measurer.appendChild(el);
 
 		if (pageUsed() <= pageHeight + 1) {
 			acc.push(block);
+			i++;
 			continue;
 		}
 
 		if (acc.length) {
 			measurer.removeChild(el);
 			flush();
-			work.unshift(block);
+			// block 仍留在 work[i]，下一轮换到空页重新测量
 			continue;
 		}
 
 		if (block.kind === 'title') {
 			acc.push(block);
 			flush();
+			i++;
 			continue;
 		}
 
@@ -211,6 +216,7 @@ export function paginateBlockQueue(
 		if (cut >= display.length) {
 			acc.push(block);
 			flush();
+			i++;
 			continue;
 		}
 
@@ -229,7 +235,7 @@ export function paginateBlockQueue(
 		el.textContent = display.slice(0, cut);
 		acc.push(head);
 		flush();
-		work.unshift(tail);
+		work[i] = tail;
 	}
 
 	flush();
