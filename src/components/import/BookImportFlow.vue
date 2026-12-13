@@ -48,6 +48,8 @@ function finish(result: string[] | null) {
 	r?.(result);
 }
 
+const is_mobile_shell = platform_features.shellKind === 'mobile';
+
 async function run_flow(options: BookImportRunOptions): Promise<string[] | null> {
 	if (flow_resolve) {
 		finish(null);
@@ -60,10 +62,28 @@ async function run_flow(options: BookImportRunOptions): Promise<string[] | null>
 		confirm_page.value = 1;
 		if (skip_source_step) {
 			void proceed_from_sources();
+		} else if (is_mobile_shell) {
+			void mobile_pick_files_then_import();
 		} else {
 			source_visible.value = true;
 		}
 	});
+}
+
+/** 移动端：跳过「选择来源」弹窗，直接调起系统文件选择 */
+async function mobile_pick_files_then_import() {
+	const selected = await dialog.open({
+		multiple: true,
+		title: t('importFlow.pickFilesTitle'),
+		filters: [{ name: t('library.ebookFilter'), extensions: ['txt', 'epub'] }],
+	});
+	if (selected === null) {
+		finish(null);
+		return;
+	}
+	source_paths.value = Array.isArray(selected) ? [...selected] : [selected];
+	skip_source_step = true;
+	await proceed_from_sources();
 }
 
 onMounted(() => register_book_import_runner(run_flow));
@@ -125,7 +145,7 @@ async function proceed_from_sources() {
 			if (skip_source_step) finish(null);
 			return;
 		}
-		if (files.length === 1) {
+		if (files.length === 1 || is_mobile_shell) {
 			source_visible.value = false;
 			finish(files);
 			return;
