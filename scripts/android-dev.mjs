@@ -1,0 +1,42 @@
+/**
+ * Android 真机 USB 开发：把设备上的 localhost:1420/1421 转发到本机 Vite，
+ * 否则 WebView 连不上 devUrl 会回退到 APK 里内嵌的旧 dist（表现为 UI/HMR 不更新）。
+ *
+ * 用法：bun run dev:android [-- tauri 额外参数，如 --host 或设备名]
+ */
+import { spawn } from 'node:child_process';
+import { execSync } from 'node:child_process';
+
+function runAdbReverse() {
+	try {
+		execSync('adb reverse tcp:1420 tcp:1420', { stdio: 'inherit' });
+		execSync('adb reverse tcp:1421 tcp:1421', { stdio: 'inherit' });
+		console.log('[dev:android] adb reverse: 设备 localhost:1420/1421 -> 本机 Vite/HMR');
+		return true;
+	} catch (err) {
+		console.warn(
+			'[dev:android] adb reverse 失败（未插 USB 或未授权？）真机请插线；仅 Wi-Fi 时可改用：bun run dev:android -- --host',
+		);
+		console.warn(String(err?.message ?? err));
+		return false;
+	}
+}
+
+const reversed = runAdbReverse();
+const extra = process.argv.slice(2);
+/** 未做 reverse 时用 LAN IP 模式，与 Tauri Windows 默认行为一致 */
+const tauriArgs = ['android', 'dev', ...(reversed ? [] : ['--host']), ...extra];
+
+const child = spawn(process.platform === 'win32' ? 'bun.exe' : 'bun', ['x', 'tauri', ...tauriArgs], {
+	stdio: 'inherit',
+	env: {
+		...process.env,
+		TAURI_ANDROID_DEV: '1',
+	},
+	shell: false,
+});
+
+child.on('exit', (code, signal) => {
+	if (signal) process.kill(process.pid, signal);
+	process.exit(code ?? 1);
+});

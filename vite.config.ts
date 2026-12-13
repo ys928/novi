@@ -3,30 +3,35 @@ import vue from '@vitejs/plugin-vue';
 import ElementPlus from 'unplugin-element-plus/vite';
 
 // @ts-expect-error process is a nodejs global
-const host = process.env.TAURI_DEV_HOST;
+const devHost = process.env.TAURI_DEV_HOST;
+// scripts/android-dev.mjs 在跑 `tauri android dev` 前设置
+const androidDev = process.env.TAURI_ANDROID_DEV === '1';
 
 // https://vitejs.dev/config/
 export default defineConfig(async () => ({
 	plugins: [vue(), ElementPlus({})],
 
-	// Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
-	//
-	// 1. prevent vite from obscuring rust errors
 	clearScreen: false,
-	// 2. tauri expects a fixed port, fail if that port is not available
 	server: {
 		port: 1420,
 		strictPort: true,
-		host: host || false,
-		hmr: host
+		// --host / TAURI_DEV_HOST：局域网真机；androidDev + adb reverse：监听全部网卡更稳
+		host: devHost ? '0.0.0.0' : androidDev ? true : false,
+		hmr: devHost
 			? {
 					protocol: 'ws',
-					host,
+					host: devHost,
 					port: 1421,
 				}
-			: undefined,
+			: androidDev
+				? {
+						protocol: 'ws',
+						host: 'localhost',
+						port: 1421,
+						clientPort: 1421,
+					}
+				: undefined,
 		watch: {
-			// 3. tell vite to ignore watching `src-tauri`
 			ignored: ['**/src-tauri/**'],
 		},
 	},
