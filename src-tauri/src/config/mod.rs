@@ -9,6 +9,7 @@ use serde::Deserialize;
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Sender, channel};
 use std::sync::{Mutex, OnceLock};
 use style::StyleInfo;
 
@@ -159,16 +160,30 @@ pub fn with_config_deferred<T>(f: impl FnOnce(&mut AppConfigInfo) -> T) -> T {
     ret
 }
 
+/// 防抖落盘工作线程的唤醒通道（常驻单线程，避免每个防抖周期都新开线程）
+static FLUSH_WAKE: OnceLock<Sender<()>> = OnceLock::new();
+
 /// 防抖落盘：并发调用期间只挂一个定时任务，到期后统一写盘
 fn schedule_flush() {
     if CFG_FLUSH_PENDING.swap(true, Ordering::SeqCst) {
         return; // 已有待执行的落盘任务，无需再挂
     }
-    std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(PROGRESS_FLUSH_DELAY_MS));
-        CFG_FLUSH_PENDING.store(false, Ordering::SeqCst);
-        flush_config();
+    // 首次调用时启动常驻工作线程：收到唤醒 → 等待防抖窗口 → 清除排队标记 → 落盘
+    let tx = FLUSH_WAKE.get_or_init(|| {
+        let (tx, rx) = channel::<()>();
+        std::thread::Builder::new()
+            .name("config-flush".to_string())
+            .spawn(move || {
+                for _ in rx.iter() {
+                    std::thread::sleep(std::time::Duration::from_millis(PROGRESS_FLUSH_DELAY_MS));
+                    CFG_FLUSH_PENDING.store(false, Ordering::SeqCst);
+                    flush_config();
+                }
+            })
+            .expect("启动配置落盘线程失败");
+        tx
     });
+    let _ = tx.send(());
 }
 
 /// 立即将缓存中的配置写盘（退出/关窗时调用，防止防抖中的进度丢失）
