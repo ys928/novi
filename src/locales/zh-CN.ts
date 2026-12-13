@@ -21,6 +21,7 @@ export default {
 	mobileNav: {
 		aria: '主导航',
 		reader: '阅读',
+		more: '更多选项',
 	},
 	nav: {
 		library: '书架',
@@ -155,6 +156,10 @@ export default {
 		removeSelected: '移出（{n}）',
 		deleteFiles: '删文件',
 		batchHint: '点击书籍勾选，再进行批量操作',
+		mobileBatchHint: '点选书籍后可移出或删除',
+		batchSelectTitle: '选择书籍',
+		selectedCount: '已选 {n} 本',
+		longPressHint: '长按书籍进入多选',
 		sort: '排序',
 		sortRecent: '最近阅读',
 		sortTitle: '书名',

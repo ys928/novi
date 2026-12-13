@@ -10,8 +10,14 @@ import { ElScrollbar, ElInput, ElSelect, ElOption, ElMessage, ElDialog, ElButton
 import * as dialog from '../../platform/dialog';
 import { import_to_library, import_result_message } from '../../composables/useBookImport';
 import { close_secondary_if_overlay } from '../../composables/useOverlayNavigation';
+import { useAppShell } from '../../composables/useAppShell';
+import { useMobileOverlayStore } from '../../store/mobileOverlay';
+import MobileLibraryToolbar from './MobileLibraryToolbar.vue';
 
 const { t } = useI18n();
+const { isMobile } = useAppShell();
+const mobile_overlay = useMobileOverlayStore();
+const mobile_search_open = ref(false);
 const locale_store = useLocaleStore();
 const novel_store = useNovelStore();
 const library_store = useLibraryStore();
@@ -245,9 +251,64 @@ function dclick_novel(item: LibraryRecord) {
 
 // P2-5：多选模式下单击 = 选中/取消；普通模式单击无动作（双击打开）
 function on_item_click(item: LibraryRecord) {
-	if (!select_mode.value) return;
-	toggle_select(item);
+	if (suppress_item_click.value) {
+		suppress_item_click.value = false;
+		return;
+	}
+	if (select_mode.value) {
+		toggle_select(item);
+		return;
+	}
+	if (isMobile.value) {
+		dclick_novel(item);
+	}
 }
+
+let long_press_timer: number | undefined;
+const suppress_item_click = ref(false);
+
+function clear_long_press() {
+	if (long_press_timer !== undefined) {
+		window.clearTimeout(long_press_timer);
+		long_press_timer = undefined;
+	}
+}
+
+function on_item_touch_start(item: LibraryRecord) {
+	if (!isMobile.value || select_mode.value) return;
+	suppress_item_click.value = false;
+	clear_long_press();
+	long_press_timer = window.setTimeout(() => {
+		suppress_item_click.value = true;
+		select_mode.value = true;
+		toggle_select(item);
+		try {
+			navigator.vibrate?.(12);
+		} catch {
+			/* ignore */
+		}
+	}, 480);
+}
+
+function sync_mobile_overlay_title() {
+	if (!isMobile.value) return;
+	if (select_mode.value) {
+		const n = selected_count.value;
+		mobile_overlay.set_custom_title(
+			n > 0 ? t('library.selectedCount', { n }) : t('library.batchSelectTitle'),
+		);
+	} else {
+		mobile_overlay.set_custom_title(null);
+	}
+}
+
+watch([select_mode, selected_count], sync_mobile_overlay_title);
+watch(
+	() => props.variant,
+	() => {
+		mobile_search_open.value = false;
+	},
+);
 
 // M7 重定位：为丢失文件的记录重新指定路径，进度与书签按 book_id 保留
 async function relocate(item: LibraryRecord) {
@@ -331,6 +392,8 @@ watch(view_mode, () => {
 
 onUnmounted(() => {
 	document.removeEventListener('click', on_document_click);
+	clear_long_press();
+	if (isMobile.value) mobile_overlay.set_custom_title(null);
 });
 
 // 备份导入等外部变更书库后刷新列表
@@ -371,9 +434,34 @@ function open_tag_from_menu() {
 </script>
 
 <template>
-	<div class="HistoryPanel panel-shell">
-		<!-- 书架：标题栏承载低频操作；历史：沿用纯标题 -->
-		<div class="panel-title" :class="{ 'panel-title--actions': variant === 'shelf' }">
+	<Teleport v-if="isMobile" to="#mobile-overlay-toolbar-end">
+		<MobileLibraryToolbar
+			v-if="!select_mode"
+			:search-open="mobile_search_open"
+			:importing="importing"
+			:show-view-toggle="variant === 'shelf'"
+			:view-mode="view_mode"
+			:sort="sort_kind"
+			@toggle-search="mobile_search_open = !mobile_search_open"
+			@import="import_books"
+			@sort="library_store.sort = $event"
+			@view="library_store.viewMode = $event"
+		/>
+		<button v-else type="button" class="mobile-overlay-icon-btn" @click="exit_select_mode">
+			{{ $t('common.done') }}
+		</button>
+	</Teleport>
+	<Teleport v-if="isMobile && mobile_search_open" to="#mobile-overlay-toolbar-search">
+		<el-input
+			v-model="search_input"
+			class="mobile-panel-search-input"
+			:placeholder="$t('library.searchPlaceholder')"
+			clearable
+		/>
+	</Teleport>
+	<div class="HistoryPanel panel-shell" :class="{ 'is-mobile': isMobile }">
+		<!-- 书架：标题栏承载低频操作；历史：沿用纯标题（移动由全屏 Overlay 顶栏展示） -->
+		<div v-if="!isMobile" class="panel-title" :class="{ 'panel-title--actions': variant === 'shelf' }">
 			<span class="panel-title-text">{{ panel_title }}</span>
 			<template v-if="variant === 'shelf'">
 				<span class="panel-title-rule" aria-hidden="true" />
@@ -399,7 +487,7 @@ function open_tag_from_menu() {
 				</div>
 			</template>
 		</div>
-		<div class="panel-search" :class="{ 'panel-search--tight': variant === 'shelf' }">
+		<div v-if="!isMobile" class="panel-search" :class="{ 'panel-search--tight': variant === 'shelf' }">
 			<el-input
 				v-model="search_input"
 				class="panel-search-input"
@@ -408,13 +496,13 @@ function open_tag_from_menu() {
 			/>
 		</div>
 		<!-- 历史记录：导入仍用主按钮；书架入口已移到标题栏 -->
-		<div v-if="variant !== 'shelf'" class="panel-import">
+		<div v-if="!isMobile && variant !== 'shelf'" class="panel-import">
 			<button class="import-btn" :disabled="importing" :title="$t('library.addFiles')" @click="import_books">
 				{{ importing ? $t('common.importing') : $t('common.import') }}
 			</button>
 		</div>
 		<!-- 书架 · 管理模式：替换整理条，操作贴近列表 -->
-		<div v-if="variant === 'shelf' && select_mode" class="manage-bar">
+		<div v-if="select_mode && (variant === 'shelf' || isMobile)" class="manage-bar" :class="{ 'manage-bar--mobile': isMobile }">
 			<template v-if="selected_count > 0">
 				<button type="button" class="batch-btn safe" @click="batch_remove">
 					{{ $t('library.removeSelected', { n: selected_count }) }}
@@ -423,11 +511,11 @@ function open_tag_from_menu() {
 					{{ $t('library.deleteFiles') }}
 				</button>
 			</template>
-			<span v-else class="batch-hint">{{ $t('library.batchHint') }}</span>
-			<button type="button" class="batch-btn ghost" @click="exit_select_mode">{{ $t('common.cancel') }}</button>
+			<span v-else class="batch-hint">{{ isMobile ? $t('library.mobileBatchHint') : $t('library.batchHint') }}</span>
+			<button v-if="!isMobile" type="button" class="batch-btn ghost" @click="exit_select_mode">{{ $t('common.cancel') }}</button>
 		</div>
 		<!-- 书架 · 浏览模式：单行整理 + 标签仅在需要时出现 -->
-		<div v-else-if="variant === 'shelf'" class="shelf-meta">
+		<div v-else-if="variant === 'shelf' && !isMobile" class="shelf-meta">
 			<div class="shelf-meta-row">
 				<span class="meta-label">{{ $t('library.sort') }}</span>
 				<el-select v-model="library_store.sort" class="panel-sort-select panel-sort-select--compact meta-sort">
@@ -488,6 +576,25 @@ function open_tag_from_menu() {
 				</div>
 			</div>
 		</div>
+		<div v-if="isMobile && variant === 'shelf' && all_tags.length > 0 && !select_mode" class="shelf-meta shelf-meta--mobile">
+			<div class="tag-filter tag-filter--scroll">
+				<div class="tag-scroll">
+					<button class="tag-chip" :class="{ on: filter_tag === '' }" @click="library_store.filterTag = ''">
+						{{ $t('common.all') }}
+					</button>
+					<button
+						v-for="tag in all_tags"
+						:key="tag"
+						class="tag-chip"
+						:class="{ on: filter_tag === tag }"
+						@click="library_store.filterTag = filter_tag === tag ? '' : tag"
+					>
+						{{ tag }}
+					</button>
+				</div>
+			</div>
+		</div>
+		<p v-if="isMobile && !select_mode && variant === 'shelf'" class="mobile-shelf-hint">{{ $t('library.longPressHint') }}</p>
 		<div class="panel-list">
 			<el-scrollbar>
 				<!-- P2-3：网格视图（封面 + 作者 + 进度） -->
@@ -504,7 +611,11 @@ function open_tag_from_menu() {
 						:data-book-id="item.book_id"
 						:title="item.name + (item.author ? ' · ' + item.author : '')"
 						@click="on_item_click(item)"
-						@dblclick="dclick_novel(item)"
+						@dblclick="!isMobile && dclick_novel(item)"
+						@touchstart.passive="on_item_touch_start(item)"
+						@touchend="clear_long_press"
+						@touchmove="clear_long_press"
+						@touchcancel="clear_long_press"
 					>
 						<span v-if="select_mode" class="sel-dot" :class="{ on: selected_ids.has(item.book_id) }" />
 						<div class="cover">
@@ -541,7 +652,11 @@ function open_tag_from_menu() {
 						:data-book-id="item.book_id"
 						:title="item.name"
 						@click="on_item_click(item)"
-						@dblclick="dclick_novel(item)"
+						@dblclick="!isMobile && dclick_novel(item)"
+						@touchstart.passive="on_item_touch_start(item)"
+						@touchend="clear_long_press"
+						@touchmove="clear_long_press"
+						@touchcancel="clear_long_press"
 					>
 						<div class="item-line">
 							<span v-if="select_mode" class="sel-dot" :class="{ on: selected_ids.has(item.book_id) }" />
@@ -1138,6 +1253,61 @@ function open_tag_from_menu() {
 					font-size: 9px;
 				}
 			}
+		}
+	}
+
+	&.is-mobile {
+		.mobile-shelf-hint {
+			flex-shrink: 0;
+			margin: 0;
+			padding: 0 16px 6px;
+			font-size: 12px;
+			color: var(--text-color1);
+			opacity: 0.85;
+		}
+
+		.shelf-meta--mobile {
+			padding: 0 12px 4px;
+		}
+
+		.manage-bar--mobile {
+			padding: 8px 12px;
+			gap: 8px;
+
+			.batch-btn {
+				min-height: var(--tap-min, 44px);
+				flex: 1;
+				font-size: 13px;
+			}
+
+			.batch-hint {
+				flex: 1;
+				font-size: 13px;
+			}
+		}
+
+		.grid-list {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 12px 8px;
+			padding: 4px 12px 16px;
+		}
+
+		.panel-item {
+			margin: 0 8px 6px;
+			padding: 12px 14px;
+			border-radius: var(--radius-md);
+			min-height: 52px;
+
+			.item-name {
+				font-size: 15px;
+			}
+		}
+
+		.panel-empty {
+			padding: 32px 20px;
+			font-size: 14px;
+			line-height: 1.6;
+			white-space: pre-line;
 		}
 	}
 }

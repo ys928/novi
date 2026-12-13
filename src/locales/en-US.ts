@@ -21,6 +21,7 @@ export default {
 	mobileNav: {
 		aria: 'Main navigation',
 		reader: 'Read',
+		more: 'More options',
 	},
 	nav: {
 		library: 'Library',
@@ -155,6 +156,10 @@ export default {
 		removeSelected: 'Remove ({n})',
 		deleteFiles: 'Delete files',
 		batchHint: 'Select books, then choose an action',
+		mobileBatchHint: 'Select books to remove or delete files',
+		batchSelectTitle: 'Select books',
+		selectedCount: '{n} selected',
+		longPressHint: 'Long-press a book to select',
 		sort: 'Sort',
 		sortRecent: 'Recently read',
 		sortTitle: 'Title',
