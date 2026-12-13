@@ -232,6 +232,54 @@ fn path_to_string(path: &Path) -> String {
     path.to_string_lossy().to_string()
 }
 
+#[cfg(any(target_os = "android", target_os = "ios"))]
+fn library_dir() -> PathBuf {
+    let dir = super::storage_dir().join("library");
+    if let Err(e) = std::fs::create_dir_all(&dir) {
+        log::error!("创建书库目录失败：{e}");
+    }
+    dir
+}
+
+/// 移动端把用户选取的书复制到应用私有书库，桌面端直接使用原路径。
+fn resolve_import_path(src: &str) -> Result<String, String> {
+    let src_path = Path::new(src);
+    if !src_path.is_file() {
+        return Err(format!("不是有效文件：{src}"));
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        let lib = library_dir();
+        if src_path.starts_with(&lib) {
+            return Ok(src.to_string());
+        }
+        let stem = src_path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("book");
+        let ext = src_path
+            .extension()
+            .and_then(|s| s.to_str())
+            .unwrap_or("txt");
+        let dest_name = format!("{stem}_{}.{}", uuid::Uuid::new_v4(), ext);
+        let dest = lib.join(&dest_name);
+        std::fs::copy(src_path, &dest).map_err(|e| format!("复制到书库失败：{e}"))?;
+        return Ok(path_to_string(&dest));
+    }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let _ = src_path;
+        Ok(src.to_string())
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct AddBookFilesResult {
+    pub records: Vec<NovelInfo>,
+    /// 与入参 `paths` 顺序一致的最终可读路径（移动导入后可能与原路径不同）
+    pub resolved_paths: Vec<String>,
+}
+
 fn push_new_book_record(cfg: &mut super::AppConfigInfo, path: &str) {
     if !is_book_file(path) {
         return;
@@ -267,22 +315,33 @@ fn push_new_book_record(cfg: &mut super::AppConfigInfo, path: &str) {
 /// 返回导入后的完整书库列表，前端直接用它刷新界面。
 pub fn add_nov_records(paths: &[String]) -> Vec<NovelInfo> {
     let book_paths = collect_book_paths(paths);
-    add_nov_book_files(&book_paths)
+    add_nov_book_files(&book_paths).records
 }
 
 /// 将已解析出的书籍文件路径写入书库（不再做文件夹展开）。
-pub fn add_nov_book_files(paths: &[String]) -> Vec<NovelInfo> {
-    with_config(|cfg| {
+pub fn add_nov_book_files(paths: &[String]) -> AddBookFilesResult {
+    let mut resolved_paths = Vec::with_capacity(paths.len());
+    let records = with_config(|cfg| {
         for path in paths {
-            push_new_book_record(cfg, path);
+            match resolve_import_path(path) {
+                Ok(stored) => {
+                    push_new_book_record(cfg, &stored);
+                    resolved_paths.push(stored);
+                }
+                Err(e) => log::warn!("跳过导入 {path}: {e}"),
+            }
         }
         cfg.record.clone()
-    })
+    });
+    AddBookFilesResult {
+        records,
+        resolved_paths,
+    }
 }
 
 /// 按文件路径列表导入书库（导入确认弹窗选定后的最终列表）
 #[tauri::command(async)]
-pub fn cfg_nov_add_book_files(paths: Vec<String>) -> Vec<NovelInfo> {
+pub fn cfg_nov_add_book_files(paths: Vec<String>) -> AddBookFilesResult {
     add_nov_book_files(&paths)
 }
 
@@ -319,9 +378,9 @@ pub fn set_nov_cover(book_id: &str, file_name: &str) {
     });
 }
 
-/// P2-3：covers 目录路径（配置目录 / novi / covers），不存在则创建
+/// P2-3：covers 目录路径（应用数据 / covers），不存在则创建
 pub fn covers_dir() -> Option<std::path::PathBuf> {
-    let dir = dirs::config_dir()?.join("novi").join("covers");
+    let dir = super::storage_dir().join("covers");
     if !dir.exists() {
         std::fs::create_dir_all(&dir).ok()?;
     }

@@ -68,11 +68,15 @@ async function open_imported_paths(initialSelections?: string[]) {
 	const files = await resolve_books_for_open(initialSelections);
 	if (!files || files.length === 0) return;
 
-	await Novel.add_book_files(files);
-	if (files.length > 1) {
-		ElMessage.success(t('book.addedCount', { n: files.length }));
+	const { resolved_paths } = await Novel.add_book_files(files);
+	if (resolved_paths.length === 0) {
+		ElMessage.warning(t('book.openFailed'));
+		return;
 	}
-	await fun_open_book(files[0]);
+	if (resolved_paths.length > 1) {
+		ElMessage.success(t('book.addedCount', { n: resolved_paths.length }));
+	}
+	await fun_open_book(resolved_paths[0]);
 }
 
 async function close_book_confirm() {

@@ -93,6 +93,12 @@ export type LibraryRecord = {
 	highlights?: Highlight[];
 };
 
+export type AddBookFilesResult = {
+	records: LibraryRecord[];
+	/** 与入参顺序一致，移动导入后用于打开书籍 */
+	resolved_paths: string[];
+};
+
 export type NovelMeta = {
 	book_id: string;
 	format: BookFormat;
@@ -227,8 +233,8 @@ export class Novel {
 	}
 
 	/// 按已确认的书籍文件路径写入书库（不再做文件夹展开）
-	static async add_book_files(paths: string[]): Promise<LibraryRecord[]> {
-		return await invoke<LibraryRecord[]>('cfg_nov_add_book_files', { paths });
+	static async add_book_files(paths: string[]): Promise<AddBookFilesResult> {
+		return await invoke<AddBookFilesResult>('cfg_nov_add_book_files', { paths });
 	}
 
 	/// 检查书库记录的文件是否仍然存在，返回带 path_missing 标记的全量列表（M7）

@@ -15,7 +15,7 @@ export async function import_to_library(mode: BookImportMode = 'library'): Promi
 
 	const before_list = await Novel.check_missing();
 	const before = before_list.length;
-	const all = await Novel.add_book_files(files);
+	const { records: all } = await Novel.add_book_files(files);
 	return {
 		all,
 		added: Math.max(0, all.length - before),

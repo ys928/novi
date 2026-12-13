@@ -178,7 +178,8 @@ pub fn flush_config() {
     write_config_to_disk(&cfg);
 }
 
-fn config_storage_dir() -> PathBuf {
+/// 应用数据根目录（配置、书库副本、封面等）
+pub fn storage_dir() -> PathBuf {
     if let Some(root) = CONFIG_ROOT.get() {
         return root.clone();
     }
@@ -196,7 +197,7 @@ fn config_storage_dir() -> PathBuf {
 
 /// 获取配置文件路径，不存在则创建空配置文件
 fn get_config_file_path() -> String {
-    let p = config_storage_dir();
+    let p = storage_dir();
     if let Err(e) = std::fs::create_dir_all(&p) {
         log::error!("创建配置目录失败：{e}");
     }
