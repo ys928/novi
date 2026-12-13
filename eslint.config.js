@@ -10,6 +10,15 @@ export default defineConfigWithVueTs(
 	pluginVue.configs['flat/recommended'],
 	vueTsConfigs.recommended,
 	{
+		files: ['scripts/**/*.mjs'],
+		languageOptions: {
+			globals: {
+				console: 'readonly',
+				process: 'readonly',
+			},
+		},
+	},
+	{
 		rules: {
 			// Single-file components in this project use single-word names
 			// (View, Titlebar, Statusbar, ...).

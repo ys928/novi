@@ -284,9 +284,11 @@ function on_confirm_closed() {
 		<template #footer>
 			<div class="dlg-foot">
 				<el-button :disabled="scanning" @click="cancel_all">{{ $t('common.cancel') }}</el-button>
-				<el-button type="primary" :loading="scanning" @click="proceed_from_sources">{{
+				<el-button type="primary" :loading="scanning" @click="proceed_from_sources">
+{{
 					$t('importFlow.continue')
-				}}</el-button>
+				}}
+</el-button>
 			</div>
 		</template>
 	</el-dialog>

@@ -8,7 +8,7 @@ import { useLibraryStore } from '../../store/library';
 import { useLocaleStore } from '../../store/locale';
 import { Novel, LibraryRecord } from '../../api/novel';
 import { ElScrollbar, ElInput, ElSelect, ElOption, ElMessage, ElDialog, ElButton, ElMessageBox, ElIcon } from 'element-plus';
-import { ArrowLeft } from '@element-plus/icons-vue';
+import { ArrowLeft, Grid, List } from '@element-plus/icons-vue';
 import * as dialog from '../../platform/dialog';
 import { import_to_library, import_result_message } from '../../composables/useBookImport';
 import { close_secondary_if_overlay } from '../../composables/useOverlayNavigation';
@@ -578,13 +578,7 @@ function open_tag_from_menu() {
 						:title="$t('library.listView')"
 						@click="library_store.viewMode = 'list'"
 					>
-						<el-icon :size="14"
-							><svg viewBox="0 0 1024 1024">
-								<path
-									d="M384 192h576q16 0 16 16t-16 16H384q-16 0-16-16t16-16zm0 304h576q16 0 16 16t-16 16H384q-16 0-16-16t16-16zm0 304h576q16 0 16 16t-16 16H384q-16 0-16-16t16-16zM64 192h64v32H64v-32zm0 304h64v32H64v-32zm0 304h64v32H64v-32z"
-									fill="currentColor"
-								/></svg
-						></el-icon>
+						<el-icon :size="14"><List /></el-icon>
 						<span>{{ $t('library.listShort') }}</span>
 					</button>
 					<button
@@ -594,13 +588,7 @@ function open_tag_from_menu() {
 						:title="$t('library.gridView')"
 						@click="library_store.viewMode = 'grid'"
 					>
-						<el-icon :size="14"
-							><svg viewBox="0 0 1024 1024">
-								<path
-									d="M448 128v320H128V128h320zm448 0v320H576V128h320zM448 576v320H128V576h320zm448 0v320H576V576h320z"
-									fill="currentColor"
-								/></svg
-						></el-icon>
+						<el-icon :size="14"><Grid /></el-icon>
 						<span>{{ $t('library.gridShort') }}</span>
 					</button>
 				</div>
@@ -665,7 +653,7 @@ function open_tag_from_menu() {
 					>
 						<span v-if="select_mode" class="sel-dot" :class="{ on: selected_ids.has(item.book_id) }" />
 						<div class="cover">
-							<img v-if="covers[item.book_id]" :src="covers[item.book_id]" alt="" draggable="false" />
+							<img v-if="covers[item.book_id]" :src="covers[item.book_id]" alt="" draggable="false">
 							<div v-else class="cover-fallback" :style="cover_style(item)">
 								<span class="fb-char">{{ item.name.slice(0, 1) }}</span>
 								<span class="fb-name">{{ item.name }}</span>
@@ -675,7 +663,7 @@ function open_tag_from_menu() {
 						<div class="g-name">{{ item.name }}</div>
 						<div class="g-author">{{ item.author || $t('common.unknownAuthor') }}</div>
 						<div v-if="(item.tags ?? []).length" class="g-tags">
-							<span v-for="t in item.tags!.slice(0, 2)" :key="t" class="mini-tag">{{ t }}</span>
+							<span v-for="book_tag in item.tags!.slice(0, 2)" :key="book_tag" class="mini-tag">{{ book_tag }}</span>
 						</div>
 						<div v-if="item.progress_pct != null && item.progress_pct > 0" class="item-progress">
 							<div class="bar"><div class="fill" :style="{ width: item.progress_pct + '%' }" /></div>
@@ -712,7 +700,7 @@ function open_tag_from_menu() {
 						</div>
 						<div v-if="variant === 'shelf' && item.author" class="item-author">{{ item.author }}</div>
 						<div v-if="variant === 'shelf' && (item.tags ?? []).length" class="item-tags">
-							<span v-for="t in item.tags!.slice(0, 3)" :key="t" class="mini-tag">{{ t }}</span>
+							<span v-for="book_tag in item.tags!.slice(0, 3)" :key="book_tag" class="mini-tag">{{ book_tag }}</span>
 						</div>
 						<div v-if="item.progress_pct != null && item.progress_pct > 0" class="item-progress">
 							<div class="bar">
