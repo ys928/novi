@@ -7,6 +7,7 @@ import { useShowStore } from './show';
 import { useStyleStore } from './style';
 import { ElMessage } from 'element-plus';
 import * as dialog from '../platform/dialog';
+import { i18n } from '../i18n';
 import * as fs from '../platform/fs';
 import { spine_idx_from_cfi } from '../reader/cfi';
 
@@ -194,7 +195,7 @@ export const useNovelStore = defineStore('novel', () => {
 		}
 		show_store.set_loading(true);
 
-		if (filepath.endsWith('.txt')) {
+		if (filepath.toLowerCase().endsWith('.txt')) {
 			try {
 				const ret = await Novel.open_txt(filepath, forced_encoding);
 				if (ret.status === 'need_pick') {
@@ -224,6 +225,10 @@ export const useNovelStore = defineStore('novel', () => {
 			}
 		}
 		show_store.set_loading(false);
+		await dialog.message(i18n.global.t('book.unsupportedType'), {
+			title: i18n.global.t('book.openFailed'),
+			kind: 'warning',
+		});
 		return false;
 	}
 
