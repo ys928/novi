@@ -1,7 +1,7 @@
 use super::novel::BookFormat;
 use super::AppConfigInfo;
 
-/// 当前配置 schema 版本（见 `docs/phase-a-development-plan.md` §5）
+/// 当前配置 schema 版本（见 `local-docs/requirements.md`）
 pub const CURRENT_SCHEMA_VERSION: u32 = 3;
 
 /// 对内存中的配置执行迁移；若有改动返回 `true`（调用方负责落盘）。

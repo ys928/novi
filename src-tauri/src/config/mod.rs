@@ -24,7 +24,7 @@ pub struct AppConfigInfo {
     pub appinfo: AppInfo,       //软件界面相关的配置信息
     pub record: Vec<NovelInfo>, //最近打开过的小说
     pub styleinfo: StyleInfo,   //相关的设置项
-    /// 配置结构版本，见 docs/phase-a-development-plan.md
+    /// 配置结构版本，见 local-docs/requirements.md
     #[serde(default)]
     pub schema_version: u32,
 }

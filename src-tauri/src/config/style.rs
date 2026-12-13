@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use super::{get_config, with_config};
 
 /// 阅读模式偏好（M1 定型，M3 接入阅读器切换）：
-/// 分页（含 3D 翻页）/ 滚动。3D 仅分页模式可用（见 docs/requirements.md §4.3）。
+/// 分页（含 3D 翻页）/ 滚动。3D 仅分页模式可用（见 local-docs/requirements.md §4.3）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum ReadingMode {

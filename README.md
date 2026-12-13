@@ -40,17 +40,3 @@
 
 - 左侧导航：书架、发现、历史、书签、设置
 - 常用快捷键（打开文件 / 文件夹、搜索、书签、目录、设置等），并可自定义
-
-## Android 开发（热更新）
-
-真机上请用 **`bun run dev:android`**，不要直接 `bun run tauri android dev`。
-
-原因：USB 连接时，手机上的 `http://localhost:1420` 默认指向手机自身。未做端口转发时 WebView 连不上本机 Vite，会加载 APK 里**上一次 build 内嵌的旧前端**，看起来像「代码改了但界面不变」。
-
-`dev:android` 会：
-
-1. 执行 `adb reverse tcp:1420/tcp:1421`，把设备 localhost 转到本机 Vite 与 HMR
-2. 带上 `TAURI_ANDROID_DEV`，让 Vite 按移动端方式暴露 HMR
-3. 若 reverse 失败（未插线等），自动改用 `tauri android dev --host`（局域网 IP，需防火墙放行 1420/1421）
-
-首次或改过 `tauri.android.conf.json` 后，如 dev 仍异常，可先打一次 debug 包再 dev：`bun run tauri android build --debug --target aarch64`。

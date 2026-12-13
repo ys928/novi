@@ -32,7 +32,7 @@ jobs:
         with:
           script: |
             const fs = require('fs');
-            const changelog = fs.readFileSync('ChangeLog.txt', 'utf8');
+            const changelog = fs.readFileSync('docs/ChangeLog.txt', 'utf8');
             const tag = '${{ steps.get_version.outputs.version }}';
             const owner = context.repo.owner;
             const repo = context.repo.repo;
