@@ -6,6 +6,7 @@
 	"scripts": {
 		"dev": "vite",
 		"dev:android": "node scripts/android-dev.mjs",
+		"sync:android-icons": "node scripts/sync-android-icons.mjs",
 		"build": "vue-tsc --noEmit && vite build",
 		"preview": "vite preview",
 		"tauri": "tauri",

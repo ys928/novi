@@ -4,8 +4,12 @@
  *
  * 用法：bun run dev:android [-- tauri 额外参数，如 --host 或设备名]
  */
-import { spawn } from 'node:child_process';
-import { execSync } from 'node:child_process';
+import { spawn, execSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
+execSync('node scripts/sync-android-icons.mjs', { stdio: 'inherit', cwd: repoRoot });
 
 function runAdbReverse() {
 	try {

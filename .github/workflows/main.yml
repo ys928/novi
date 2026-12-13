@@ -110,6 +110,8 @@ jobs:
         uses: ./.github/actions/setup-android-tauri
       - name: install frontend dependencies
         run: bun install --frozen-lockfile
+      - name: sync Android launcher icons
+        run: bun run sync:android-icons
       # Gradle release signing (see src-tauri/gen/android/app/build.gradle.kts).
       # Secrets are not in the repo; this step recreates keystore.properties on the runner.
       - name: setup Android signing

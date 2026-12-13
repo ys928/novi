@@ -49,6 +49,7 @@ Write-Host @"
 Then build release:
 
   `$env:NDK_HOME = '<your-ndk>'
+  bun run sync:android-icons
   bun run tauri android build --ci --aab --target aarch64
 
 Keep $Keystore private and back it up; losing it complicates Play Store updates.
