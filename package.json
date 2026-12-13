@@ -10,6 +10,7 @@
 		"preview": "vite preview",
 		"tauri": "tauri",
 		"lint": "eslint .",
+		"test": "vitest run",
 		"format": "prettier --write \"src/**/*.{vue,ts,tsx,js,css,scss}\" \"*.{html,ts,js,json,md}\" \".github/**/*.{yml,yaml}\"",
 		"format:check": "prettier --check \"src/**/*.{vue,ts,tsx,js,css,scss}\" \"*.{html,ts,js,json,md}\" \".github/**/*.{yml,yaml}\""
 	},
@@ -43,11 +44,13 @@
 		"@vue/eslint-config-typescript": "^14.9.0",
 		"eslint": "^10.17.0",
 		"eslint-plugin-vue": "^10.13.0",
+		"jsdom": "^31.2.0",
 		"prettier": "^3.10.2",
 		"sass": "^1.109.0",
 		"typescript": "~6.0.3",
 		"unplugin-element-plus": "^0.11.2",
 		"vite": "^8.4.2",
+		"vitest": "^5.1.2",
 		"vue-tsc": "^3.4.1"
 	}
 }

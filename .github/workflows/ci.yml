@@ -41,6 +41,9 @@ jobs:
         run: cargo test
         working-directory: src-tauri
 
+      - name: frontend tests (vitest)
+        run: bun run test
+
       - name: frontend build (vue-tsc + vite)
         run: bun run build
 
