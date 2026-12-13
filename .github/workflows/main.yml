@@ -122,27 +122,27 @@ jobs:
           echo "password=${{ secrets.ANDROID_KEY_PASSWORD }}" >> keystore.properties
           echo "${{ secrets.ANDROID_KEY_BASE64 }}" | base64 -d > "$RUNNER_TEMP/novi-upload-keystore.jks"
           echo "storeFile=$RUNNER_TEMP/novi-upload-keystore.jks" >> keystore.properties
-      - name: build Android AAB
-        run: bun run tauri android build --ci --aab --target aarch64
+      - name: build Android APK
+        run: bun run tauri android build --ci --apk --target aarch64
         env:
           NDK_HOME: ${{ env.NDK_HOME }}
 
-      - name: upload Android AAB to release
+      - name: upload Android APK to release
         uses: actions/github-script@v7
         env:
           RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
         with:
           script: |
             const fs = require('fs');
-            const aabPath =
-              'src-tauri/gen/android/app/build/outputs/bundle/universalRelease/app-universal-release.aab';
-            if (!fs.existsSync(aabPath)) {
-              throw new Error(`AAB not found: ${aabPath}`);
+            const apkPath =
+              'src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk';
+            if (!fs.existsSync(apkPath)) {
+              throw new Error(`APK not found: ${apkPath}`);
             }
-            const data = fs.readFileSync(aabPath);
+            const data = fs.readFileSync(apkPath);
             const tag = context.ref.replace('refs/tags/', '');
             const version = tag.startsWith('v') ? tag.slice(1) : tag;
-            const assetName = `novi_${version}_universal.aab`;
+            const assetName = `novi_${version}_universal.apk`;
             await github.rest.repos.uploadReleaseAsset({
               owner: context.repo.owner,
               repo: context.repo.repo,
