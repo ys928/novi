@@ -23,9 +23,17 @@ export default defineConfigWithVueTs(
 			// Single-file components in this project use single-word names
 			// (View, Titlebar, Statusbar, ...).
 			'vue/multi-word-component-names': 'off',
-			// Existing codebase closes tags without self-closing syntax in places;
-			// keep it a warning so lint stays green while the code is migrated.
-			'vue/html-self-closing': 'warn',
+			// Align void elements (e.g. img) with Prettier, which emits <img />.
+			'vue/html-self-closing': [
+				'warn',
+				{
+					html: {
+						void: 'always',
+						normal: 'never',
+						component: 'always',
+					},
+				},
+			],
 			'vue/max-attributes-per-line': 'off',
 			'vue/singleline-html-element-content-newline': 'off',
 			'vue/html-indent': 'off',
