@@ -1,5 +1,7 @@
 /** 书籍导入向导（由 BookImportFlow.vue 挂载后可用） */
 
+import { i18n } from '../i18n';
+
 export type BookImportMode = 'library' | 'open';
 
 export type BookImportRunOptions = {
@@ -30,7 +32,7 @@ export function unregister_book_import_runner() {
 /** 解析并确认要导入的书籍文件路径；取消返回 null */
 export async function run_book_import(options: BookImportRunOptions): Promise<string[] | null> {
 	if (!runner) {
-		throw new Error('BookImportFlow 未挂载');
+		throw new Error(i18n.global.t('importFlow.notMounted'));
 	}
 	return runner(options);
 }

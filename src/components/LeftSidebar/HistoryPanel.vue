@@ -1,22 +1,29 @@
 <script setup lang="ts">
 import { invoke } from '@tauri-apps/api/core';
 import { computed, nextTick, onMounted, onUnmounted, reactive, Ref, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useNovelStore } from '../../store/novel';
 import { useLibraryStore } from '../../store/library';
+import { useLocaleStore } from '../../store/locale';
 import { Novel, LibraryRecord } from '../../api/novel';
 import { ElScrollbar, ElInput, ElSelect, ElOption, ElMessage, ElDialog, ElButton, ElMessageBox } from 'element-plus';
 import * as dialog from '@tauri-apps/plugin-dialog';
 import { import_to_library, import_result_message } from '../../composables/useBookImport';
 
+const { t } = useI18n();
+const locale_store = useLocaleStore();
 const novel_store = useNovelStore();
 const library_store = useLibraryStore();
 
 // P0-3：同一份数据源在「书架」与「历史」两种语境下复用（仅标题与空态文案不同）
 const props = withDefaults(defineProps<{ variant?: 'shelf' | 'history' }>(), { variant: 'history' });
-const panel_title = computed(() => (props.variant === 'shelf' ? '书架' : '历史记录'));
-const empty_text = computed(() =>
-	props.variant === 'shelf' ? '书架空空如也\n导入或打开一本小说开始阅读' : '暂无阅读记录\n导入或打开一本小说开始阅读',
+const panel_title = computed(() =>
+	props.variant === 'shelf' ? t('library.shelf') : t('library.history'),
 );
+const empty_text = computed(() =>
+	props.variant === 'shelf' ? t('library.emptyShelf') : t('library.emptyHistory'),
+);
+const sort_locale = computed(() => (locale_store.locale === 'zh-CN' ? 'zh-Hans-CN' : 'en'));
 
 const ref_div_history_list = ref() as Ref<HTMLElement>;
 const dev_menu = ref();
@@ -42,7 +49,7 @@ const visible_records = computed(() => {
 	if (kw) list = list.filter((e) => e.name.includes(kw));
 	const s = sort_kind.value;
 	return list.sort((a, b) => {
-		if (s === 'title') return a.name.localeCompare(b.name, 'zh-Hans-CN');
+		if (s === 'title') return a.name.localeCompare(b.name, sort_locale.value);
 		if (s === 'progress') return (b.progress_pct ?? 0) - (a.progress_pct ?? 0);
 		return (b.last_read_at ?? 0) - (a.last_read_at ?? 0);
 	});
@@ -141,7 +148,7 @@ async function save_tags() {
 		tag_dialog.visible = false;
 		await refresh_all_tags();
 	} catch (e) {
-		await dialog.message(String(e), { title: '保存标签失败', kind: 'error' });
+		await dialog.message(String(e), { title: t('library.saveTagsFailed'), kind: 'error' });
 	}
 }
 
@@ -173,18 +180,22 @@ async function batch_remove() {
 	const ids = [...selected_ids.value];
 	if (ids.length === 0) return;
 	const ret = await ElMessageBox.confirm(
-		`将选中的 ${ids.length} 本书移出书库。书籍文件仍保留在磁盘上，进度与书签随之删除。`,
-		'移出书库',
-		{ confirmButtonText: '仅移出记录', cancelButtonText: '取消', type: 'warning' },
+		t('library.removeFromLibraryBody', { n: ids.length }),
+		t('library.removeFromLibraryTitle'),
+		{
+			confirmButtonText: t('library.removeRecordsOnly'),
+			cancelButtonText: t('common.cancel'),
+			type: 'warning',
+		},
 	).catch(() => null);
 	if (!ret) return;
 	try {
 		const n = await Novel.remove_records(ids, false);
 		await refresh_records();
-		ElMessage.success(`已移出 ${n} 条记录（文件未删除）`);
+		ElMessage.success(t('library.removedRecords', { n }));
 		exit_select_mode();
 	} catch (e) {
-		await dialog.message(String(e), { title: '移出失败', kind: 'error' });
+		await dialog.message(String(e), { title: t('library.removeFailed'), kind: 'error' });
 	}
 }
 
@@ -193,18 +204,22 @@ async function batch_delete_files() {
 	const ids = [...selected_ids.value];
 	if (ids.length === 0) return;
 	const ret = await ElMessageBox.confirm(
-		`将选中的 ${ids.length} 本书移出书库，并从磁盘永久删除书籍文件（含其阅读进度与书签）。该操作不可恢复，确认继续？`,
-		'删除本地文件',
-		{ confirmButtonText: '移出并删除文件', cancelButtonText: '取消', type: 'error' },
+		t('library.deleteFilesBody', { n: ids.length }),
+		t('library.deleteFilesTitle'),
+		{
+			confirmButtonText: t('library.removeAndDelete'),
+			cancelButtonText: t('common.cancel'),
+			type: 'error',
+		},
 	).catch(() => null);
 	if (!ret) return;
 	try {
 		const n = await Novel.remove_records(ids, true);
 		await refresh_records();
-		ElMessage.success(`已移出 ${n} 条记录并删除本地文件`);
+		ElMessage.success(t('library.removedAndDeleted', { n }));
 		exit_select_mode();
 	} catch (e) {
-		await dialog.message(String(e), { title: '删除完成（含失败项）', kind: 'warning' });
+		await dialog.message(String(e), { title: t('library.deletePartialFailed'), kind: 'warning' });
 		await refresh_records();
 		exit_select_mode();
 	}
@@ -237,17 +252,17 @@ function on_item_click(item: LibraryRecord) {
 async function relocate(item: LibraryRecord) {
 	const selected = await dialog.open({
 		multiple: false,
-		filters: [{ name: '电子书', extensions: ['txt', 'epub'] }],
-		title: `重新定位「${item.name}」`,
+		filters: [{ name: t('library.ebookFilter'), extensions: ['txt', 'epub'] }],
+		title: t('library.relocateDialogTitle', { name: item.name }),
 	});
 	if (!selected || Array.isArray(selected)) return;
 	try {
 		await Novel.relocate(item.book_id, selected);
 		await refresh_records();
-		ElMessage.success('已重新定位，进度与书签已保留');
+		ElMessage.success(t('library.relocateSuccess'));
 		await novel_store.open(selected);
 	} catch (e) {
-		await dialog.message(String(e), { title: '重定位失败', kind: 'error' });
+		await dialog.message(String(e), { title: t('library.relocateFailed'), kind: 'error' });
 	}
 }
 
@@ -271,7 +286,7 @@ async function import_books() {
 		if (outcome.added > 0) ElMessage.success(msg);
 		else ElMessage.info(msg);
 	} catch (e) {
-		await dialog.message(String(e), { title: '导入失败', kind: 'error' });
+		await dialog.message(String(e), { title: t('library.importFailed'), kind: 'error' });
 	} finally {
 		importing.value = false;
 	}
@@ -366,56 +381,65 @@ function open_tag_from_menu() {
 						type="button"
 						class="title-action"
 						:disabled="importing"
-						title="添加文件或文件夹到书库"
+						:title="$t('library.addToLibrary')"
 						@click="import_books"
 					>
-						{{ importing ? '导入中…' : '导入' }}
+						{{ importing ? $t('common.importing') : $t('common.import') }}
 					</button>
 					<button
 						type="button"
 						class="title-action"
 						:class="{ active: select_mode }"
-						:title="select_mode ? '退出批量管理' : '批量移出或删除书籍'"
+						:title="select_mode ? $t('library.exitBatch') : $t('library.batchManage')"
 						@click="toggle_manage_mode"
 					>
-						{{ select_mode ? '完成' : '管理' }}
+						{{ select_mode ? $t('common.done') : $t('common.manage') }}
 					</button>
 				</div>
 			</template>
 		</div>
 		<div class="panel-search" :class="{ 'panel-search--tight': variant === 'shelf' }">
-			<el-input v-model="search_input" class="panel-search-input" placeholder="搜索书名" clearable />
+			<el-input
+				v-model="search_input"
+				class="panel-search-input"
+				:placeholder="$t('library.searchPlaceholder')"
+				clearable
+			/>
 		</div>
 		<!-- 历史记录：导入仍用主按钮；书架入口已移到标题栏 -->
 		<div v-if="variant !== 'shelf'" class="panel-import">
-			<button class="import-btn" :disabled="importing" title="添加文件或文件夹" @click="import_books">
-				{{ importing ? '导入中…' : '导入' }}
+			<button class="import-btn" :disabled="importing" :title="$t('library.addFiles')" @click="import_books">
+				{{ importing ? $t('common.importing') : $t('common.import') }}
 			</button>
 		</div>
 		<!-- 书架 · 管理模式：替换整理条，操作贴近列表 -->
 		<div v-if="variant === 'shelf' && select_mode" class="manage-bar">
 			<template v-if="selected_count > 0">
-				<button type="button" class="batch-btn safe" @click="batch_remove">移出（{{ selected_count }}）</button>
-				<button type="button" class="batch-btn danger" @click="batch_delete_files">删文件</button>
+				<button type="button" class="batch-btn safe" @click="batch_remove">
+					{{ $t('library.removeSelected', { n: selected_count }) }}
+				</button>
+				<button type="button" class="batch-btn danger" @click="batch_delete_files">
+					{{ $t('library.deleteFiles') }}
+				</button>
 			</template>
-			<span v-else class="batch-hint">点击书籍勾选，再进行批量操作</span>
-			<button type="button" class="batch-btn ghost" @click="exit_select_mode">取消</button>
+			<span v-else class="batch-hint">{{ $t('library.batchHint') }}</span>
+			<button type="button" class="batch-btn ghost" @click="exit_select_mode">{{ $t('common.cancel') }}</button>
 		</div>
 		<!-- 书架 · 浏览模式：单行整理 + 标签仅在需要时出现 -->
 		<div v-else-if="variant === 'shelf'" class="shelf-meta">
 			<div class="shelf-meta-row">
-				<span class="meta-label">排序</span>
+				<span class="meta-label">{{ $t('library.sort') }}</span>
 				<el-select v-model="library_store.sort" class="panel-sort-select panel-sort-select--compact meta-sort">
-					<el-option label="最近阅读" value="recent" />
-					<el-option label="书名" value="title" />
-					<el-option label="进度" value="progress" />
+					<el-option :label="$t('library.sortRecent')" value="recent" />
+					<el-option :label="$t('library.sortTitle')" value="title" />
+					<el-option :label="$t('library.sortProgress')" value="progress" />
 				</el-select>
-				<div class="view-toggle" role="group" aria-label="书架视图">
+				<div class="view-toggle" role="group" :aria-label="$t('library.viewToggle')">
 					<button
 						type="button"
 						class="seg-btn"
 						:class="{ active: view_mode === 'list' }"
-						title="列表视图"
+						:title="$t('library.listView')"
 						@click="library_store.viewMode = 'list'"
 					>
 						<el-icon :size="14"
@@ -425,13 +449,13 @@ function open_tag_from_menu() {
 									fill="currentColor"
 								/></svg
 						></el-icon>
-						<span>列表</span>
+						<span>{{ $t('library.listShort') }}</span>
 					</button>
 					<button
 						type="button"
 						class="seg-btn"
 						:class="{ active: view_mode === 'grid' }"
-						title="网格视图"
+						:title="$t('library.gridView')"
 						@click="library_store.viewMode = 'grid'"
 					>
 						<el-icon :size="14"
@@ -441,24 +465,24 @@ function open_tag_from_menu() {
 									fill="currentColor"
 								/></svg
 						></el-icon>
-						<span>网格</span>
+						<span>{{ $t('library.gridShort') }}</span>
 					</button>
 				</div>
 			</div>
 			<div v-if="all_tags.length > 0" class="tag-filter tag-filter--scroll">
-				<span class="meta-label tag-label">标签</span>
+				<span class="meta-label tag-label">{{ $t('library.tags') }}</span>
 				<div class="tag-scroll">
 					<button class="tag-chip" :class="{ on: filter_tag === '' }" @click="library_store.filterTag = ''">
-						全部
+						{{ $t('common.all') }}
 					</button>
 					<button
-						v-for="t in all_tags"
-						:key="t"
+						v-for="tag in all_tags"
+						:key="tag"
 						class="tag-chip"
-						:class="{ on: filter_tag === t }"
-						@click="library_store.filterTag = filter_tag === t ? '' : t"
+						:class="{ on: filter_tag === tag }"
+						@click="library_store.filterTag = filter_tag === tag ? '' : tag"
 					>
-						{{ t }}
+						{{ tag }}
 					</button>
 				</div>
 			</div>
@@ -491,7 +515,7 @@ function open_tag_from_menu() {
 							<span class="fmt-badge" :class="item.format">{{ item.format === 'epub' ? 'EPUB' : 'TXT' }}</span>
 						</div>
 						<div class="g-name">{{ item.name }}</div>
-						<div class="g-author">{{ item.author || '佚名' }}</div>
+						<div class="g-author">{{ item.author || $t('common.unknownAuthor') }}</div>
 						<div v-if="(item.tags ?? []).length" class="g-tags">
 							<span v-for="t in item.tags!.slice(0, 2)" :key="t" class="mini-tag">{{ t }}</span>
 						</div>
@@ -522,7 +546,7 @@ function open_tag_from_menu() {
 							<span v-if="select_mode" class="sel-dot" :class="{ on: selected_ids.has(item.book_id) }" />
 							<span class="fmt-badge" :class="item.format">{{ item.format === 'epub' ? 'EPUB' : 'TXT' }}</span>
 							<span class="item-name">{{ item.name }}</span>
-							<span v-if="item.path_missing" class="missing-badge">文件丢失</span>
+							<span v-if="item.path_missing" class="missing-badge">{{ $t('library.fileMissing') }}</span>
 						</div>
 						<div v-if="variant === 'shelf' && item.author" class="item-author">{{ item.author }}</div>
 						<div v-if="variant === 'shelf' && (item.tags ?? []).length" class="item-tags">
@@ -542,42 +566,41 @@ function open_tag_from_menu() {
 			</el-scrollbar>
 		</div>
 		<div class="ctx-menu" ref="dev_menu" v-show="is_show_menu">
-			<div class="item" @click="relocate_record">重新定位</div>
-			<!-- P2-4：标签管理入口 -->
-			<div class="item" @click="open_tag_from_menu">设置标签…</div>
-			<div class="item" @click="del_record">删除记录</div>
+			<div class="item" @click="relocate_record">{{ $t('library.relocate') }}</div>
+			<div class="item" @click="open_tag_from_menu">{{ $t('library.setTags') }}</div>
+			<div class="item" @click="del_record">{{ $t('library.deleteRecord') }}</div>
 		</div>
 		<!-- P2-4：标签编辑弹窗（多选已有标签 + 新建标签） -->
 		<el-dialog v-model="tag_dialog.visible" width="320" class="tag-dialog">
 			<template #header>
-				<div>设置标签 · {{ tag_dialog.book_name }}</div>
+				<div>{{ $t('library.setTagsDialogTitle', { name: tag_dialog.book_name }) }}</div>
 			</template>
 			<div class="tag-pool">
 				<button
-					v-for="t in all_tags"
-					:key="t"
+					v-for="tag in all_tags"
+					:key="tag"
 					class="tag-chip"
-					:class="{ on: tag_dialog.selected.includes(t) }"
-					@click="toggle_tag(t)"
+					:class="{ on: tag_dialog.selected.includes(tag) }"
+					@click="toggle_tag(tag)"
 				>
-					{{ t }}
+					{{ tag }}
 				</button>
-				<span v-if="all_tags.length === 0" class="tag-empty">暂无标签，可在下方新建</span>
+				<span v-if="all_tags.length === 0" class="tag-empty">{{ $t('library.noTagsYet') }}</span>
 			</div>
 			<div class="tag-new-row">
 				<el-input
 					v-model="tag_dialog.new_tag"
 					size="small"
-					placeholder="新标签名"
+					:placeholder="$t('library.newTagPlaceholder')"
 					maxlength="12"
 					@keyup.enter="add_new_tag"
 				/>
-				<el-button size="small" @click="add_new_tag">添加</el-button>
+				<el-button size="small" @click="add_new_tag">{{ $t('common.add') }}</el-button>
 			</div>
 			<template #footer>
 				<div class="dialog-footer">
-					<el-button @click="tag_dialog.visible = false">取消</el-button>
-					<el-button type="primary" @click="save_tags">保存</el-button>
+					<el-button @click="tag_dialog.visible = false">{{ $t('common.cancel') }}</el-button>
+					<el-button type="primary" @click="save_tags">{{ $t('common.save') }}</el-button>
 				</div>
 			</template>
 		</el-dialog>

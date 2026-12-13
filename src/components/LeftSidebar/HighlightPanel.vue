@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
 import { writeTextFile } from '@tauri-apps/plugin-fs';
 import * as dialog from '@tauri-apps/plugin-dialog';
@@ -24,6 +25,7 @@ import {
 	ElDropdownItem,
 } from 'element-plus';
 
+const { t } = useI18n();
 const novel_store = useNovelStore();
 const library_store = useLibraryStore();
 
@@ -123,7 +125,7 @@ async function jump(item: AllItem) {
 		return;
 	}
 	if (item.path_missing) {
-		ElMessage.warning('该书籍文件已丢失，请在书架 / 历史中重新定位后再跳转');
+		ElMessage.warning(t('bookmarkPanel.missingFile'));
 		return;
 	}
 	pending_jump.value = item;
@@ -164,13 +166,13 @@ function open_edit() {
 async function save_edit() {
 	const ok = await Novel.edit_highlight(edit_dialog.book_id, edit_dialog.id, edit_dialog.label);
 	if (!ok) {
-		ElMessage.error('标注不存在或已被删除');
+		ElMessage.error(t('highlightPanel.notFound'));
 	} else {
 		const in_store = novel_store.highlight.find((h) => h.id === edit_dialog.id);
 		if (in_store) in_store.label = edit_dialog.label;
 		const in_all = all_items.value.find((x) => x.hl.id === edit_dialog.id);
 		if (in_all) in_all.hl.label = edit_dialog.label;
-		ElMessage.success('备注已更新');
+		ElMessage.success(t('bookmarkPanel.noteSaved'));
 	}
 	edit_dialog.visible = false;
 }
@@ -191,8 +193,8 @@ async function del_mark() {
 }
 
 function chapter_title_for(rec: LibraryRecord, chapter: number): string {
-	if (rec.format === 'epub') return `第 ${chapter + 1} 节`;
-	return `第 ${chapter + 1} 章`;
+	const unit = rec.format === 'epub' ? t('common.sectionUnit') : t('common.chapterUnit');
+	return t('highlightPanel.chapterLabel', { n: chapter + 1, unit });
 }
 
 function books_for_export() {
@@ -205,7 +207,10 @@ function books_for_export() {
 		};
 		const chapterTitle = (ch: number) =>
 			novel_store.cata.find((c) => c.idx === ch)?.title ||
-			(novel_store.format === 'epub' ? `第 ${ch + 1} 节` : `第 ${ch + 1} 章`);
+			t('highlightPanel.chapterLabel', {
+				n: ch + 1,
+				unit: novel_store.format === 'epub' ? t('common.sectionUnit') : t('common.chapterUnit'),
+			});
 		return [{ meta, highlights: [...novel_store.highlight], chapterTitle }];
 	}
 	return records_cache.value.map((rec) => ({
@@ -226,7 +231,7 @@ async function export_as(fmt: 'json' | 'md' | 'txt') {
 	const books = books_for_export();
 	const total = books.reduce((n, b) => n + b.highlights.length, 0);
 	if (total === 0) {
-		ElMessage.info('没有可导出的标注');
+		ElMessage.info(t('highlightPanel.nothingToExport'));
 		return;
 	}
 	const defaultName =
@@ -235,7 +240,7 @@ async function export_as(fmt: 'json' | 'md' | 'txt') {
 			: `novi-annotations.${export_ext[fmt]}`;
 	const path = await dialog.save({
 		defaultPath: defaultName,
-		filters: [{ name: '标注导出', extensions: [export_ext[fmt]] }],
+		filters: [{ name: t('highlightPanel.exportFilter'), extensions: [export_ext[fmt]] }],
 	});
 	if (!path) return;
 	const body =
@@ -246,9 +251,9 @@ async function export_as(fmt: 'json' | 'md' | 'txt') {
 				: exportHighlightsTxt(books);
 	try {
 		await writeTextFile(path, body);
-		ElMessage.success('标注已导出');
+		ElMessage.success(t('highlightPanel.exported'));
 	} catch (e) {
-		await dialog.message(String(e), { title: '导出失败', kind: 'error' });
+		await dialog.message(String(e), { title: t('highlightPanel.exportFailed'), kind: 'error' });
 	}
 }
 </script>
@@ -256,24 +261,24 @@ async function export_as(fmt: 'json' | 'md' | 'txt') {
 <template>
 	<div class="Highlight panel-shell">
 		<div class="panel-title">
-			<span>标注</span>
+			<span>{{ $t('highlightPanel.title') }}</span>
 			<div class="scope-tabs">
 				<button
 					:class="{ on: scope === 'book' && novel_store.isopen }"
 					:disabled="!novel_store.isopen"
 					@click="scope = 'book'"
 				>
-					本书
+					{{ $t('bookmarkPanel.thisBook') }}
 				</button>
-				<button :class="{ on: scope === 'all' }" @click="scope = 'all'">全部</button>
+				<button :class="{ on: scope === 'all' }" @click="scope = 'all'">{{ $t('common.all') }}</button>
 			</div>
 			<el-dropdown trigger="click" @command="export_as">
-				<button class="export-btn" type="button">导出</button>
+				<button class="export-btn" type="button">{{ $t('highlightPanel.export') }}</button>
 				<template #dropdown>
 					<el-dropdown-menu>
 						<el-dropdown-item command="json">JSON</el-dropdown-item>
 						<el-dropdown-item command="md">Markdown</el-dropdown-item>
-						<el-dropdown-item command="txt">纯文本</el-dropdown-item>
+						<el-dropdown-item command="txt">{{ $t('highlightPanel.exportTxt') }}</el-dropdown-item>
 					</el-dropdown-menu>
 				</template>
 			</el-dropdown>
@@ -285,17 +290,22 @@ async function export_as(fmt: 'json' | 'md' | 'txt') {
 						v-for="item in items"
 						:key="item.book_id + item.hl.id"
 						placement="right"
-						title="备注"
+						:title="$t('bookmarkPanel.noteTitle')"
 						:width="220"
 						trigger="hover"
-						:content="item.hl.label || '无备注'"
+						:content="item.hl.label || $t('common.noNote')"
 					>
 						<template #reference>
 							<div class="mark_item" @dblclick="jump(item)" @contextmenu.prevent="on_item_menu(item, $event)">
 								<div class="label">{{ item.hl.content }}</div>
 								<div v-if="scope === 'all'" class="book-name">{{ item.book_name }}</div>
 								<div class="bottom">
-									<span>第 {{ item.hl.chapter + 1 }} {{ item.format === 'epub' ? '节' : '章' }}</span>
+									<span>{{
+										t('highlightPanel.chapterLabel', {
+											n: item.hl.chapter + 1,
+											unit: item.format === 'epub' ? t('common.sectionUnit') : t('common.chapterUnit'),
+										})
+									}}</span>
 									<span>{{ item.hl.datetime }}</span>
 								</div>
 							</div>
@@ -303,24 +313,29 @@ async function export_as(fmt: 'json' | 'md' | 'txt') {
 					</el-popover>
 				</template>
 				<div v-else class="panel-empty">
-					{{ scope === 'book' ? '暂无标注\n选中正文后会显示「添加高亮」' : '全部书籍暂无标注' }}
+					{{ scope === 'book' ? $t('highlightPanel.emptyBook') : $t('highlightPanel.emptyAll') }}
 				</div>
 			</el-scrollbar>
 		</div>
 		<div class="ctx-menu" ref="dev_menu" v-show="is_show_menu">
-			<div class="item" @click="menu_item && jump(menu_item)">跳转到此</div>
-			<div class="item" @click="open_edit">编辑备注</div>
-			<div class="item" @click="del_mark">删除标注</div>
+			<div class="item" @click="menu_item && jump(menu_item)">{{ $t('bookmarkPanel.jump') }}</div>
+			<div class="item" @click="open_edit">{{ $t('bookmarkPanel.editNote') }}</div>
+			<div class="item" @click="del_mark">{{ $t('bookmarkPanel.deleteHighlight') }}</div>
 		</div>
 		<el-dialog v-model="edit_dialog.visible" width="420" class="bookmark-dialog">
 			<template #header>
-				<div>编辑备注</div>
+				<div>{{ $t('bookmarkPanel.editNote') }}</div>
 			</template>
-			<el-input v-model="edit_dialog.label" placeholder="标注备注" maxlength="200" @keyup.enter="save_edit" />
+			<el-input
+				v-model="edit_dialog.label"
+				:placeholder="$t('highlightPanel.notePlaceholder')"
+				maxlength="200"
+				@keyup.enter="save_edit"
+			/>
 			<template #footer>
 				<div class="dialog-footer">
-					<el-button @click="edit_dialog.visible = false">取消</el-button>
-					<el-button type="primary" @click="save_edit">保存</el-button>
+					<el-button @click="edit_dialog.visible = false">{{ $t('common.cancel') }}</el-button>
+					<el-button type="primary" @click="save_edit">{{ $t('common.save') }}</el-button>
 				</div>
 			</template>
 		</el-dialog>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ComputedRef, Ref, computed, nextTick, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useNovelStore } from '../../store/novel';
 import { CataItem } from '../../api/novel';
 import { ElInput } from 'element-plus';
@@ -13,6 +14,7 @@ const ITEM_H = 38;
 // 上下多渲染的缓冲行数，避免快速滚动露白
 const OVERSCAN = 10;
 
+useI18n();
 const search_input = ref('');
 const novel_store = useNovelStore();
 
@@ -107,17 +109,17 @@ function search_fun() {
 <template>
 	<div class="Catalogue panel-shell">
 		<div class="panel-title">
-			目录
-			<button class="locate-btn" title="定位当前章节" @click="locate_current">
+			{{ $t('catalogue.title') }}
+			<button class="locate-btn" :title="$t('catalogue.locateCurrent')" @click="locate_current">
 				<el-icon size="13"><Aim /></el-icon>
-				<span>定位当前</span>
+				<span>{{ $t('catalogue.locateNow') }}</span>
 			</button>
 		</div>
 		<div class="panel-search">
 			<el-input
 				v-model="search_input"
 				class="panel-search-input"
-				placeholder="搜索章节"
+				:placeholder="$t('catalogue.searchChapter')"
 				clearable
 				@input="search_fun"
 			/>
@@ -154,7 +156,7 @@ function search_fun() {
 				</div>
 			</template>
 			<div v-if="show_novel_cata.length === 0" class="panel-empty">
-				{{ novel_store.isopen ? '没有匹配的章节' : '打开小说后显示目录' }}
+				{{ novel_store.isopen ? $t('catalogue.noMatch') : $t('catalogue.openBookHint') }}
 			</div>
 		</div>
 	</div>

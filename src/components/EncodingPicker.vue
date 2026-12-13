@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { ElDialog, ElButton } from 'element-plus';
+import { useI18n } from 'vue-i18n';
 import { useNovelStore } from '../store/novel';
+
+useI18n();
 
 const novel_store = useNovelStore();
 
@@ -19,9 +22,9 @@ async function choose(encoding: string) {
 		@close="novel_store.close_encoding_dialog"
 	>
 		<template #header>
-			<div class="dlg-title">选择文本编码</div>
+			<div class="dlg-title">{{ $t('encoding.title') }}</div>
 		</template>
-		<p class="hint">没能可靠识别编码。请对照预览点选正确的一项。</p>
+		<p class="hint">{{ $t('encoding.hint') }}</p>
 		<div class="preview-list">
 			<button
 				v-for="item in novel_store.encoding_dialog.previews"
@@ -36,14 +39,16 @@ async function choose(encoding: string) {
 			>
 				<div class="card-head">
 					<span class="enc-name">{{ item.display_name }}</span>
-					<span v-if="item.recommended" class="tag">推荐</span>
-					<span v-else-if="item.encoding === novel_store.encoding && novel_store.isopen" class="tag muted">当前</span>
+					<span v-if="item.recommended" class="tag">{{ $t('encoding.recommended') }}</span>
+					<span v-else-if="item.encoding === novel_store.encoding && novel_store.isopen" class="tag muted">{{
+						$t('encoding.current')
+					}}</span>
 				</div>
-				<pre class="preview">{{ item.preview || '（无预览）' }}</pre>
+				<pre class="preview">{{ item.preview || $t('encoding.noPreview') }}</pre>
 			</button>
 		</div>
 		<template #footer>
-			<el-button @click="novel_store.close_encoding_dialog">取消</el-button>
+			<el-button @click="novel_store.close_encoding_dialog">{{ $t('common.cancel') }}</el-button>
 		</template>
 	</el-dialog>
 </template>

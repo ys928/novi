@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+
+useI18n();
 import Bookmark from './Bookmark.vue';
 import HighlightPanel from './HighlightPanel.vue';
 
@@ -9,8 +12,12 @@ const sub = ref<'bookmark' | 'highlight'>('bookmark');
 <template>
 	<div class="BookmarkSidebar">
 		<div class="sub-tabs">
-			<button type="button" :class="{ on: sub === 'bookmark' }" @click="sub = 'bookmark'">书签</button>
-			<button type="button" :class="{ on: sub === 'highlight' }" @click="sub = 'highlight'">标注</button>
+			<button type="button" :class="{ on: sub === 'bookmark' }" @click="sub = 'bookmark'">
+				{{ $t('bookmarkPanel.bookmark') }}
+			</button>
+			<button type="button" :class="{ on: sub === 'highlight' }" @click="sub = 'highlight'">
+				{{ $t('bookmarkPanel.highlight') }}
+			</button>
 		</div>
 		<Bookmark v-show="sub === 'bookmark'" class="sub-panel" />
 		<HighlightPanel v-show="sub === 'highlight'" class="sub-panel" />

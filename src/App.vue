@@ -3,7 +3,11 @@ import TopBar from './components/TopBar.vue';
 import ReaderControls from './components/ReaderControls.vue';
 import BookmarkQuickAdd from './components/BookmarkQuickAdd.vue';
 import FocusModeIndicator from './components/FocusModeIndicator.vue';
-import { defineAsyncComponent, onBeforeMount, onMounted, onUnmounted, ref } from 'vue';
+import { computed, defineAsyncComponent, onBeforeMount, onMounted, onUnmounted, ref } from 'vue';
+import { ElConfigProvider } from 'element-plus';
+import zhCn from 'element-plus/es/locale/lang/zh-cn';
+import en from 'element-plus/es/locale/lang/en';
+import { useLocaleStore } from './store/locale';
 
 const EncodingPicker = defineAsyncComponent(() => import('./components/EncodingPicker.vue'));
 const SettingsDrawer = defineAsyncComponent(() => import('./components/RightSidebar/SettingsDrawer.vue'));
@@ -35,6 +39,8 @@ type app_style = {
 const style_store = useStyleStore();
 const cursor_store = useCursorStore();
 const layout_store = useLayoutStore();
+const locale_store = useLocaleStore();
+const element_locale = computed(() => (locale_store.locale === 'zh-CN' ? zhCn : en));
 // P2-6：一键加书签对话框
 const bookmark_quick_add = ref<InstanceType<typeof BookmarkQuickAdd> | null>(null);
 // P1-3：专注模式下 chrome 悬停唤出（顶 / 底热区短暂显示，超时隐藏）
@@ -47,7 +53,6 @@ const { register } = useHotkeys();
 register({
 	id: 'global.find',
 	keys: 'Ctrl+F',
-	label: '正文搜索',
 	combo: { key: 'f', ctrl: true },
 	handler: () => {
 		// 开关语义：已处于搜索面板再按收起
@@ -64,7 +69,6 @@ register({
 register({
 	id: 'global.bookmark-add',
 	keys: 'Ctrl+B',
-	label: '在当前位置添加书签',
 	combo: { key: 'b', ctrl: true },
 	handler: () => bookmark_quick_add.value?.quick_add(),
 });
@@ -72,7 +76,6 @@ register({
 register({
 	id: 'global.toc',
 	keys: 'Ctrl+J',
-	label: '目录面板',
 	combo: { key: 'j', ctrl: true },
 	handler: () => {
 		// 开关语义：已处于目录面板再按收起（与 Rail 点击行为一致）
@@ -87,7 +90,6 @@ register({
 register({
 	id: 'global.settings',
 	keys: 'Ctrl+,',
-	label: '阅读设置',
 	combo: { key: ',', ctrl: true },
 	handler: () => layout_store.toggle_settings(),
 });
@@ -95,7 +97,6 @@ register({
 register({
 	id: 'global.fullscreen',
 	keys: 'F11',
-	label: '全屏切换',
 	combo: { key: 'F11' },
 	handler: () => {
 		const win = getCurrentWebviewWindow();
@@ -107,7 +108,6 @@ register({
 register({
 	id: 'global.escape',
 	keys: 'Esc',
-	label: '关闭抽屉 / 退出专注',
 	combo: { key: 'Escape' },
 	handler: () => {
 		if (layout_store.settingsOpen) {
@@ -162,6 +162,7 @@ onUnmounted(() => {
 </script>
 
 <template>
+	<el-config-provider :locale="element_locale">
 	<div class="MainWindow" :style="{ cursor: cursor_store.style }">
 		<!-- P1-3：专注模式下 TopBar / 左侧导航随顶部热区悬停短暂显示 -->
 		<TopBar v-show="chrome_top" />
@@ -182,6 +183,7 @@ onUnmounted(() => {
 		<BookImportFlow />
 		<FocusModeIndicator />
 	</div>
+	</el-config-provider>
 </template>
 
 <style scoped lang="scss">

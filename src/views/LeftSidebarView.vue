@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import HistoryPanel from '../components/LeftSidebar/HistoryPanel.vue';
 import DiscoverPanel from '../components/LeftSidebar/DiscoverPanel.vue';
 import AppSettingsPanel from '../components/LeftSidebar/AppSettingsPanel.vue';
@@ -22,6 +23,7 @@ import {
 	Expand,
 } from '@element-plus/icons-vue';
 
+useI18n();
 const cursor_store = useCursorStore();
 const layout_store = useLayoutStore();
 const novel_store = useNovelStore();
@@ -125,50 +127,75 @@ watch(
 	<div class="LeftSidbarView" @mouseover="left_panel_mo">
 		<nav class="NavRail" :class="{ collapsed: layout_store.navCollapsed }">
 			<div class="group">
-				<button class="item" :class="{ active: is_active('library') }" title="书架" @click="on_rail_click('library')">
+				<button
+					class="item"
+					:class="{ active: is_active('library') }"
+					:title="$t('nav.library')"
+					@click="on_rail_click('library')"
+				>
 					<el-icon size="18"><Reading /></el-icon>
-					<span class="label">书架</span>
+					<span class="label">{{ $t('nav.library') }}</span>
 				</button>
-				<button class="item" :class="{ active: is_active('discover') }" title="发现" @click="on_rail_click('discover')">
+				<button
+					class="item"
+					:class="{ active: is_active('discover') }"
+					:title="$t('nav.discover')"
+					@click="on_rail_click('discover')"
+				>
 					<el-icon size="18"><Compass /></el-icon>
-					<span class="label">发现</span>
+					<span class="label">{{ $t('nav.discover') }}</span>
 				</button>
-				<button class="item" :class="{ active: is_active('history') }" title="历史" @click="on_rail_click('history')">
+				<button
+					class="item"
+					:class="{ active: is_active('history') }"
+					:title="$t('nav.history')"
+					@click="on_rail_click('history')"
+				>
 					<el-icon size="18"><Clock /></el-icon>
-					<span class="label">历史</span>
+					<span class="label">{{ $t('nav.history') }}</span>
 				</button>
-				<button class="item" :class="{ active: is_active('bookmark') }" title="书签" @click="on_rail_click('bookmark')">
+				<button
+					class="item"
+					:class="{ active: is_active('bookmark') }"
+					:title="$t('nav.bookmark')"
+					@click="on_rail_click('bookmark')"
+				>
 					<el-icon size="18"><CollectionTag /></el-icon>
-					<span class="label">书签</span>
+					<span class="label">{{ $t('nav.bookmark') }}</span>
 				</button>
 				<template v-if="novel_store.isopen">
-					<button class="item" :class="{ active: is_active('toc') }" title="目录" @click="on_rail_click('toc')">
+					<button class="item" :class="{ active: is_active('toc') }" title="$t('nav.toc')" @click="on_rail_click('toc')">
 						<el-icon size="18"><Tickets /></el-icon>
-						<span class="label">目录</span>
+						<span class="label">{{ $t('nav.toc') }}</span>
 					</button>
 					<button
 						class="item"
 						:class="{ active: is_active('find') }"
-						title="正文搜索（Ctrl+F）"
+						:title="$t('nav.findTitle')"
 						@click="on_rail_click('find')"
 					>
 						<el-icon size="18"><Search /></el-icon>
-						<span class="label">搜索</span>
+						<span class="label">{{ $t('nav.find') }}</span>
 					</button>
 				</template>
 			</div>
 			<div class="group bottom">
-				<button class="item" :class="{ active: is_active('settings') }" title="设置" @click="on_rail_click('settings')">
+				<button
+					class="item"
+					:class="{ active: is_active('settings') }"
+					:title="$t('nav.settings')"
+					@click="on_rail_click('settings')"
+				>
 					<el-icon size="18"><Setting /></el-icon>
-					<span class="label">设置</span>
+					<span class="label">{{ $t('nav.settings') }}</span>
 				</button>
 				<button
 					class="item collapse"
-					:title="layout_store.navCollapsed ? '展开导航' : '折叠导航'"
+					:title="layout_store.navCollapsed ? $t('nav.expandNav') : $t('nav.collapseNav')"
 					@click="layout_store.toggle_nav_collapsed()"
 				>
 					<el-icon size="18"><Expand v-if="layout_store.navCollapsed" /><Fold v-else /></el-icon>
-					<span v-if="!layout_store.navCollapsed" class="label">折叠</span>
+					<span v-if="!layout_store.navCollapsed" class="label">{{ $t('nav.collapse') }}</span>
 				</button>
 			</div>
 		</nav>

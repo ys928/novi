@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeMount, ref, watch } from 'vue';
-import { useStyleStore, PAPER_OPTIONS, PaperKind, TextAlign } from '../../store/style';
+import { useI18n } from 'vue-i18n';
+import { useStyleStore, PAPER_KINDS, PaperKind, TextAlign } from '../../store/style';
 import { useLayoutStore } from '../../store/layout';
 import { useNovelStore } from '../../store/novel';
 import { useAutoReadStore } from '../../store/autoread';
@@ -8,21 +9,29 @@ import { Novel } from '../../api/novel';
 import { ElInputNumber, ElSelect, ElOption, ElSlider, ElSwitch, ElIcon, ElColorPicker, ElMessage } from 'element-plus';
 import { Close } from '@element-plus/icons-vue';
 
+const { t } = useI18n();
 const style_store = useStyleStore();
 const layout_store = useLayoutStore();
 const novel_store = useNovelStore();
 
 const fonts = [
-	{ value: '楷体', label: '楷体' },
-	{ value: '宋体', label: '宋体' },
-	{ value: '仿宋', label: '仿宋' },
-	{ value: '黑体', label: '黑体' },
+	{ value: '楷体', labelKey: 'fonts.kaiti' },
+	{ value: '宋体', labelKey: 'fonts.songti' },
+	{ value: '仿宋', labelKey: 'fonts.fangsong' },
+	{ value: '黑体', labelKey: 'fonts.heiti' },
 ];
 
-const align_options: Array<{ value: TextAlign; label: string }> = [
-	{ value: 'left', label: '左对齐' },
-	{ value: 'justify', label: '两端对齐' },
-];
+const paper_options = computed(() =>
+	PAPER_KINDS.map((value) => ({
+		value,
+		label: t(`paper.${value}`),
+	})),
+);
+
+const align_options = computed(() => [
+	{ value: 'left' as TextAlign, label: t('readingSettings.alignLeft') },
+	{ value: 'justify' as TextAlign, label: t('readingSettings.alignJustify') },
+]);
 
 const font_size = ref(0);
 const font_weight = ref(0);
@@ -71,7 +80,7 @@ async function clear_book_override() {
 	if (!novel_store.isopen) return;
 	await style_store.clear_book_style(novel_store.book_id);
 	has_book_override.value = false;
-	ElMessage.success('已恢复跟随全局排版');
+	ElMessage.success(t('readingSettings.clearedGlobalTypography'));
 }
 
 // P2-2：store 值被外部改变（开书应用覆盖 / 清除覆盖 / 关书回退全局）时，
@@ -202,8 +211,8 @@ function close() {
 <template>
 	<aside class="SettingsDrawer" v-show="layout_store.settingsOpen">
 		<div class="panel-head">
-			<span class="panel-title">阅读设置</span>
-			<button class="close-btn" title="关闭" @click="close">
+			<span class="panel-title">{{ $t('readingSettings.title') }}</span>
+			<button class="close-btn" :title="$t('common.close')" @click="close">
 				<el-icon size="15"><Close /></el-icon>
 			</button>
 		</div>
@@ -211,18 +220,18 @@ function close() {
 			<!-- P2-2：排版作用范围（全局 / 本书独立） -->
 			<div class="set_card" v-if="novel_store.isopen">
 				<div class="label auto-row">
-					<span>本书独立排版</span>
+					<span>{{ $t('readingSettings.bookOverride') }}</span>
 					<el-switch v-model="book_mode" class="setting-switch" />
 				</div>
 				<div class="hint">
-					{{ book_mode ? '当前编辑仅对本书生效，全局默认不变' : '当前编辑写入全局默认排版' }}
+					{{ book_mode ? $t('readingSettings.bookOverrideOn') : $t('readingSettings.bookOverrideOff') }}
 				</div>
 				<button v-if="has_book_override" class="enc-btn" @click="clear_book_override">
-					清除本书设置，恢复跟随全局
+					{{ $t('readingSettings.clearBookOverride') }}
 				</button>
 			</div>
 			<div class="set_card">
-				<div class="label">字体大小</div>
+				<div class="label">{{ $t('readingSettings.fontSize') }}</div>
 				<el-input-number
 					v-model="font_size"
 					:min="10"
@@ -232,7 +241,7 @@ function close() {
 				/>
 			</div>
 			<div class="set_card">
-				<div class="label">字体粗细</div>
+				<div class="label">{{ $t('readingSettings.fontWeight') }}</div>
 				<el-input-number
 					v-model="font_weight"
 					:min="100"
@@ -244,7 +253,7 @@ function close() {
 				/>
 			</div>
 			<div class="set_card">
-				<div class="label">行高</div>
+				<div class="label">{{ $t('readingSettings.lineHeight') }}</div>
 				<el-input-number
 					v-model="line_height"
 					:min="10"
@@ -256,97 +265,106 @@ function close() {
 				/>
 			</div>
 			<div class="set_card">
-				<div class="label">阅读模式</div>
-				<el-select v-model="reading_mode" placeholder="选择阅读模式" class="setting-select">
-					<el-option label="分页（3D 翻页）" value="paged" />
-					<el-option label="滚动" value="scroll" />
+				<div class="label">{{ $t('readingSettings.readingMode') }}</div>
+				<el-select
+					v-model="reading_mode"
+					:placeholder="$t('readingSettings.selectReadingMode')"
+					class="setting-select"
+				>
+					<el-option :label="$t('readingSettings.modePaged')" value="paged" />
+					<el-option :label="$t('readingSettings.modeScroll')" value="scroll" />
 				</el-select>
 			</div>
 			<div class="set_card">
-				<div class="label">正文字体</div>
-				<el-select v-model="font_family" placeholder="选择字体" class="setting-select">
-					<el-option v-for="item in fonts" :key="item.value" :label="item.label" :value="item.value" />
+				<div class="label">{{ $t('readingSettings.bodyFont') }}</div>
+				<el-select v-model="font_family" :placeholder="$t('readingSettings.selectFont')" class="setting-select">
+					<el-option v-for="item in fonts" :key="item.value" :label="$t(item.labelKey)" :value="item.value" />
 				</el-select>
 			</div>
 			<div class="set_card">
-				<div class="label">纸张主题</div>
-				<el-select v-model="paper" placeholder="选择纸张" class="setting-select">
-					<el-option v-for="item in PAPER_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
+				<div class="label">{{ $t('readingSettings.paper') }}</div>
+				<el-select v-model="paper" :placeholder="$t('readingSettings.selectPaper')" class="setting-select">
+					<el-option v-for="item in paper_options" :key="item.value" :label="item.label" :value="item.value" />
 				</el-select>
 			</div>
 			<!-- P2-1：自定义纸张配色（背景 + 字色） -->
 			<div class="set_card" v-if="paper === 'custom'">
 				<div class="label auto-row">
-					<span>自定义背景</span>
+					<span>{{ $t('readingSettings.customBg') }}</span>
 					<el-color-picker v-model="custom_bg" size="small" />
 				</div>
 				<div class="label auto-row">
-					<span>自定义字色</span>
+					<span>{{ $t('readingSettings.customFg') }}</span>
 					<el-color-picker v-model="custom_fg" size="small" />
 				</div>
-				<div class="hint">字色留空时按背景亮度自动取深 / 浅色</div>
+				<div class="hint">{{ $t('readingSettings.customColorHint') }}</div>
 			</div>
 			<div class="set_card">
-				<div class="label">阅读区宽度（{{ reading_width }}px）</div>
+				<div class="label">{{ $t('readingSettings.readingWidth', { px: reading_width }) }}</div>
 				<el-slider v-model="reading_width" class="setting-slider" :min="520" :max="1200" :step="20" />
 			</div>
 			<div class="set_card">
-				<div class="label">页边距（{{ page_margin }}px）</div>
+				<div class="label">{{ $t('readingSettings.pageMargin', { px: page_margin }) }}</div>
 				<el-slider v-model="page_margin" class="setting-slider" :min="8" :max="96" :step="4" />
 			</div>
 			<div class="set_card">
-				<div class="label">段距（{{ (paragraph_spacing / 10).toFixed(1) }}em）</div>
+				<div class="label">{{ $t('readingSettings.paragraphSpacing', { em: (paragraph_spacing / 10).toFixed(1) }) }}</div>
 				<el-slider v-model="paragraph_spacing" class="setting-slider" :min="0" :max="20" :step="1" />
 			</div>
 			<div class="set_card">
-				<div class="label">首行缩进（{{ (text_indent / 10).toFixed(1) }}em）</div>
+				<div class="label">{{ $t('readingSettings.textIndent', { em: (text_indent / 10).toFixed(1) }) }}</div>
 				<el-slider v-model="text_indent" class="setting-slider" :min="0" :max="40" :step="5" />
 			</div>
 			<div class="set_card">
-				<div class="label">正文对齐</div>
-				<el-select v-model="text_align" placeholder="选择对齐方式" class="setting-select">
+				<div class="label">{{ $t('readingSettings.textAlign') }}</div>
+				<el-select v-model="text_align" :placeholder="$t('readingSettings.selectAlign')" class="setting-select">
 					<el-option v-for="item in align_options" :key="item.value" :label="item.label" :value="item.value" />
 				</el-select>
 			</div>
 			<!-- P2-7：自动阅读（滚动定时滚 / 分页定时翻，速度可调） -->
 			<div class="set_card">
 				<div class="label auto-row">
-					<span>自动阅读</span>
-					<el-switch v-model="auto_read" class="setting-switch" :disabled="!novel_store.isopen" title="打开书后可用" />
+					<span>{{ $t('readingSettings.autoRead') }}</span>
+					<el-switch
+						v-model="auto_read"
+						class="setting-switch"
+						:disabled="!novel_store.isopen"
+						:title="$t('readingSettings.autoReadDisabledTitle')"
+					/>
 				</div>
 				<template v-if="auto_read">
 					<el-slider v-model="auto_read_speed" class="setting-slider" :min="0.5" :max="15" :step="0.5" />
-					<div class="hint">每步 {{ auto_read_speed }} 秒：滚动模式匀速下滚，分页模式定时翻页</div>
+					<div class="hint">{{ $t('readingSettings.autoReadSpeedHint', { speed: auto_read_speed }) }}</div>
 				</template>
-				<div v-else class="hint">打开书籍后可开启，滚动 / 分页模式分别自动滚动或翻页</div>
+				<div v-else class="hint">{{ $t('readingSettings.autoReadOffHint') }}</div>
 			</div>
 			<!-- P1-6：鼠标低干扰交互配置 -->
 			<div class="set_card">
 				<div class="label auto-row">
-					<span>翻页热区（左右边缘点击翻页）</span>
+					<span>{{ $t('readingSettings.turnZone') }}</span>
 					<el-switch v-model="turn_zone_enabled" class="setting-switch" />
 				</div>
 				<template v-if="turn_zone_enabled">
 					<el-slider v-model="turn_zone_width" class="setting-slider" :min="24" :max="160" :step="8" />
-					<div class="hint">热区宽度 {{ turn_zone_width }}px；存在选中文本时热区不翻页</div>
+					<div class="hint">{{ $t('readingSettings.turnZoneHint', { width: turn_zone_width }) }}</div>
 				</template>
 			</div>
 			<div class="set_card">
 				<div class="label auto-row">
-					<span>自动隐藏界面（悬停唤出）</span>
+					<span>{{ $t('readingSettings.chromeAutohide') }}</span>
 					<el-switch v-model="chrome_autohide" class="setting-switch" />
 				</div>
-				<div class="hint">打开书后自动隐藏顶栏 / 导航 / 底栏，鼠标移到顶部或底部边缘唤出</div>
+				<div class="hint">{{ $t('readingSettings.chromeAutohideHint') }}</div>
 			</div>
 			<!-- P0-6：编码入口从底栏迁到设置（次要位置），仅 TXT 生效 -->
 			<div class="set_card" v-if="novel_store.isopen && novel_store.format === 'txt'">
-				<div class="label">文件编码</div>
+				<div class="label">{{ $t('readingSettings.fileEncoding') }}</div>
 				<button
 					class="enc-btn"
-					:title="'当前编码 ' + novel_store.encoding + ' · 显示乱码时可点击更换'"
+					:title="$t('readingSettings.encodingTitle', { enc: novel_store.encoding })"
 					@click="novel_store.show_encoding_picker()"
 				>
-					{{ novel_store.encoding }} · 点击更换
+					{{ $t('readingSettings.encodingChange', { enc: novel_store.encoding }) }}
 				</button>
 			</div>
 		</div>

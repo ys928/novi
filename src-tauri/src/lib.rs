@@ -22,6 +22,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             config::app::cfg_get_app_theme,
             config::app::cfg_set_app_theme,
+            config::app::cfg_get_app_locale,
+            config::app::cfg_set_app_locale,
             config::app::cfg_set_novel_folder,
             config::app::cfg_get_novel_folder,
             config::novel::cfg_nov_del_record,

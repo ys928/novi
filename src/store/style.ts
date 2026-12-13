@@ -8,15 +8,15 @@ export type PaperKind = 'default' | 'classic' | 'sepia' | 'parchment' | 'green' 
 export type TextAlign = 'left' | 'justify';
 
 // P2-1：主题系统完善 —— 经典白纸 / 暖色护眼 / 羊皮纸 / 墨绿 / 深色夜间 + 自定义
-export const PAPER_OPTIONS: Array<{ value: PaperKind; label: string }> = [
-	{ value: 'default', label: '跟随主题' },
-	{ value: 'classic', label: '经典白纸' },
-	{ value: 'sepia', label: '护眼黄' },
-	{ value: 'parchment', label: '羊皮纸' },
-	{ value: 'green', label: '护眼绿' },
-	{ value: 'darkgreen', label: '墨绿' },
-	{ value: 'dark', label: '夜间纸张' },
-	{ value: 'custom', label: '自定义' },
+export const PAPER_KINDS: PaperKind[] = [
+	'default',
+	'classic',
+	'sepia',
+	'parchment',
+	'green',
+	'darkgreen',
+	'dark',
+	'custom',
 ];
 
 // 各纸张预设的阅读区配色（--page-bg / --page-fg）；default 跟随主题，custom 走自定义色

@@ -15,10 +15,16 @@ import {
 	HotkeyCombo,
 } from '../../composables/useHotkeys';
 import { computed, onUnmounted, ref } from 'vue';
-import { ElIcon, ElMessage } from 'element-plus';
+import { useI18n } from 'vue-i18n';
+import { ElIcon, ElMessage, ElSelect, ElOption } from 'element-plus';
 import { Setting, Warning } from '@element-plus/icons-vue';
+import { resolveHotkeyLabel } from '../../i18n';
+import { useLocaleStore } from '../../store/locale';
+import type { AppLocale } from '../../i18n';
 
+const { t } = useI18n();
 const layout_store = useLayoutStore();
+const locale_store = useLocaleStore();
 const novel_store = useNovelStore();
 // P2-8：阅读统计（今日时长 / 累计时长 / 当前书完成度）
 const stats_store = useStatsStore();
@@ -27,11 +33,25 @@ const stats_store = useStatsStore();
 const refresh_tick = ref(0);
 const hotkey_rows = computed(() => {
 	void refresh_tick.value;
-	return list_hotkeys().filter((h) => h.label || h.keys);
+	return list_hotkeys().filter((h) => h.keys);
 });
+
+const language_options: { value: AppLocale; labelKey: string }[] = [
+	{ value: 'zh-CN', labelKey: 'language.zhCN' },
+	{ value: 'en-US', labelKey: 'language.enUS' },
+];
+
+function hotkey_label(id: string, fallback?: string) {
+	return resolveHotkeyLabel(id, fallback);
+}
+
 const conflicts = computed(() => {
 	void refresh_tick.value;
 	return detect_hotkey_conflicts();
+});
+const conflict_detail = computed(() => {
+	const sep = locale_store.locale === 'zh-CN' ? '；' : '; ';
+	return conflicts.value.map((c) => c.ids.join(', ')).join(sep);
 });
 
 // 捕获新键位状态
@@ -79,7 +99,11 @@ function reset_all() {
 		if (row.overridden) set_hotkey_override(row.id, null);
 	}
 	refresh_tick.value += 1;
-	ElMessage.success('已恢复默认键位');
+	ElMessage.success(t('book.hotkeysReset'));
+}
+
+function on_locale_change(value: AppLocale) {
+	void locale_store.setLocale(value);
 }
 
 onUnmounted(stop_capture);
@@ -87,61 +111,77 @@ onUnmounted(stop_capture);
 
 <template>
 	<div class="AppSettingsPanel panel-shell">
-		<div class="panel-title">应用设置</div>
+		<div class="panel-title">{{ $t('appSettings.title') }}</div>
 		<!-- P2-8：阅读统计（本地聚合） -->
-		<div class="section-label">阅读统计</div>
+		<div class="section-label">{{ $t('appSettings.stats') }}</div>
 		<div class="stats-box">
 			<div class="stat-row">
-				<span class="stat-label">今日阅读</span>
+				<span class="stat-label">{{ $t('appSettings.todayReading') }}</span>
 				<span class="stat-value">{{ stats_store.today_label }}</span>
 			</div>
 			<div class="stat-row">
-				<span class="stat-label">累计阅读</span>
+				<span class="stat-label">{{ $t('appSettings.totalReading') }}</span>
 				<span class="stat-value">{{ stats_store.total_label }}</span>
 			</div>
 			<div v-if="novel_store.isopen" class="stat-row">
-				<span class="stat-label">{{ novel_store.name }} · 完成度</span>
+				<span class="stat-label">{{ novel_store.name }} · {{ $t('common.progressSuffix') }}</span>
 				<span class="stat-value">{{ novel_store.progress_pct }}%</span>
 			</div>
 		</div>
-		<div class="section-label">阅读排版</div>
+		<div class="section-label">{{ $t('appSettings.typography') }}</div>
 		<div class="drawer-entry">
 			<button class="entry-btn" @click="layout_store.set_settings_open(true)">
 				<el-icon size="14"><Setting /></el-icon>
-				<span>打开阅读设置抽屉</span>
+				<span>{{ $t('appSettings.openReadingDrawer') }}</span>
 			</button>
 		</div>
 		<!-- P2-10：快捷键自定义 -->
 		<div class="section-label">
-			快捷键
-			<button v-if="hotkey_rows.some((r) => r.overridden)" class="reset-all" @click="reset_all">全部恢复默认</button>
+			{{ $t('appSettings.hotkeys') }}
+			<button v-if="hotkey_rows.some((r) => r.overridden)" class="reset-all" @click="reset_all">
+				{{ $t('appSettings.resetAllHotkeys') }}
+			</button>
 		</div>
 		<div class="hotkey-box">
 			<div v-if="conflicts.length > 0" class="hotkey-conflict">
 				<el-icon size="13"><Warning /></el-icon>
-				<span
-					>检测到 {{ conflicts.length }} 处键位冲突（{{
-						conflicts.map((c) => c.ids.join(', ')).join('；')
-					}}），请调整键位</span
-				>
+				<span>{{ $t('appSettings.hotkeyConflict', { count: conflicts.length, detail: conflict_detail }) }}</span>
 			</div>
 			<div v-for="row in hotkey_rows" :key="row.id" class="hotkey-row">
-				<span class="hk-label">{{ row.label || row.id }}</span>
+				<span class="hk-label">{{ hotkey_label(row.id, row.label) }}</span>
 				<span class="hk-actions">
 					<button
 						class="hk-keys clickable"
 						:class="{ capturing: capturing_id === row.id, custom: row.overridden }"
-						:title="capturing_id === row.id ? '按下新的按键组合（Esc 取消）' : '点击修改键位'"
+						:title="capturing_id === row.id ? $t('appSettings.captureKeysTitle') : $t('appSettings.editKeysTitle')"
 						@click="capturing_id === row.id ? stop_capture() : start_capture(row.id)"
 					>
-						{{ capturing_id === row.id ? '按下新按键…' : format_combo(row.combo) }}
+						{{ capturing_id === row.id ? $t('appSettings.captureKeys') : format_combo(row.combo) }}
 					</button>
-					<button v-if="row.overridden" class="hk-reset" title="恢复默认" @click="reset_one(row.id)">↺</button>
+					<button
+						v-if="row.overridden"
+						class="hk-reset"
+						:title="$t('appSettings.resetHotkey')"
+						@click="reset_one(row.id)"
+					>
+						↺
+					</button>
 				</span>
 			</div>
-			<div class="hotkey-note">点击右侧键位可自定义；Esc 取消修改</div>
+			<div class="hotkey-note">{{ $t('appSettings.hotkeyNote') }}</div>
 		</div>
-		<div class="section-label">数据备份</div>
+		<div class="section-label">{{ $t('appSettings.language') }}</div>
+		<div class="locale-box">
+			<el-select
+				:model-value="locale_store.locale"
+				class="locale-select"
+				@change="on_locale_change($event as AppLocale)"
+			>
+				<el-option v-for="opt in language_options" :key="opt.value" :label="$t(opt.labelKey)" :value="opt.value" />
+			</el-select>
+			<div class="locale-hint">{{ $t('appSettings.languageHint') }}</div>
+		</div>
+		<div class="section-label">{{ $t('appSettings.backup') }}</div>
 		<Toolbox />
 	</div>
 </template>
@@ -329,6 +369,27 @@ onUnmounted(stop_capture);
 			font-size: 11px;
 			color: var(--text-color1);
 			opacity: 0.75;
+		}
+	}
+
+	.locale-box {
+		flex-shrink: 0;
+		margin: 0 12px 10px;
+		padding: 8px 10px;
+		border: 1px solid var(--border-color);
+		border-radius: var(--radius-md);
+		background: var(--surface-raised);
+
+		.locale-select {
+			width: 100%;
+		}
+
+		.locale-hint {
+			margin-top: 6px;
+			font-size: 11px;
+			color: var(--text-color1);
+			opacity: 0.75;
+			line-height: 1.45;
 		}
 	}
 }

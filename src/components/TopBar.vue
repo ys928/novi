@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, Ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { invoke } from '@tauri-apps/api/core';
 import { useNovelStore } from '../store/novel';
@@ -9,6 +10,7 @@ import { Novel, LibraryRecord } from '../api/novel';
 import { Sunny, Moon, Reading, Setting } from '@element-plus/icons-vue';
 import { ElMessage, ElIcon, ElPopover } from 'element-plus';
 
+const { t } = useI18n();
 const appWindow = getCurrentWebviewWindow();
 const novel_store = useNovelStore();
 const cursor_store = useCursorStore();
@@ -35,9 +37,9 @@ onMounted(async () => {
 const chapter_title = computed(() => {
 	if (!novel_store.isopen) return '';
 	if (novel_store.format === 'epub') {
-		return novel_store.cata.find((c) => c.idx === novel_store.cur_ch_idx)?.title || '未命名章节';
+		return novel_store.cata.find((c) => c.idx === novel_store.cur_ch_idx)?.title || t('common.unnamedChapter');
 	}
-	return novel_store.show_chapter.title || '未命名章节';
+	return novel_store.show_chapter.title || t('common.unnamedChapter');
 });
 
 // P0-2：「书架」按钮切到书架状态（左二级展示书架内容）
@@ -60,7 +62,7 @@ async function load_recent_records() {
 async function open_recent(item: LibraryRecord) {
 	recent_popover_visible.value = false;
 	if (item.path_missing) {
-		ElMessage.warning('该书籍文件已丢失，请在书架 / 历史中右键重新定位');
+		ElMessage.warning(t('book.fileMissingRelocate'));
 		return;
 	}
 	await novel_store.open(item.path);
@@ -102,9 +104,9 @@ function loadTheme() {
 function toggle_theme() {
 	style_mode.value = !style_mode.value;
 	if (style_mode.value) {
-		ElMessage.success('黑夜模式');
+		ElMessage.success(t('theme.dark'));
 	} else {
-		ElMessage.success('白日模式');
+		ElMessage.success(t('theme.light'));
 	}
 	loadTheme();
 }
@@ -115,9 +117,9 @@ function toggle_theme() {
 		<div class="app_info">
 			<img src="/src/assets/app-icon.png" alt="app-icon" />
 			<span data-tauri-drag-region class="brand">Novi</span>
-			<button class="shelf-btn" title="书架" @click="go_library">
+			<button class="shelf-btn" :title="$t('topBar.shelf')" @click="go_library">
 				<el-icon size="15"><Reading /></el-icon>
-				<span>书架</span>
+				<span>{{ $t('topBar.shelf') }}</span>
 			</button>
 		</div>
 		<div data-tauri-drag-region class="app_title">
@@ -130,12 +132,12 @@ function toggle_theme() {
 					@show="load_recent_records"
 				>
 					<template #reference>
-						<button class="book-title-btn" title="点击查看最近阅读">
+						<button class="book-title-btn" :title="$t('topBar.bookTitleRecent')">
 							<span class="novel-name">{{ novel_store.name }}</span>
 						</button>
 					</template>
 					<div class="recent-panel">
-						<div class="recent-head">最近阅读</div>
+						<div class="recent-head">{{ $t('topBar.recentReading') }}</div>
 						<div class="recent-list">
 							<div
 								v-for="item in recent_records"
@@ -150,29 +152,35 @@ function toggle_theme() {
 									>{{ item.progress_pct }}%</span
 								>
 							</div>
-							<div v-if="!recent_loading && recent_records.length === 0" class="recent-empty">暂无阅读记录</div>
+							<div v-if="!recent_loading && recent_records.length === 0" class="recent-empty">
+								{{ $t('topBar.noRecent') }}
+							</div>
 						</div>
 					</div>
 				</el-popover>
 				<span class="sep">›</span>
 				<span class="chapter-name">{{ chapter_title }}</span>
 			</template>
-			<span v-else class="placeholder">静读一页书</span>
+			<span v-else class="placeholder">{{ $t('topBar.placeholder') }}</span>
 		</div>
 		<div class="app_opt">
 			<button
 				class="opt-icon-btn"
 				:class="{ active: layout_store.settingsOpen }"
-				title="阅读设置"
+				:title="$t('topBar.readingSettings')"
 				@click="layout_store.toggle_settings()"
 			>
 				<el-icon size="16"><Setting /></el-icon>
 			</button>
-			<button class="opt-icon-btn" :title="style_mode ? '切换为浅色模式' : '切换为深色模式'" @click="toggle_theme">
+			<button
+				class="opt-icon-btn"
+				:title="style_mode ? $t('theme.toLight') : $t('theme.toDark')"
+				@click="toggle_theme"
+			>
 				<el-icon size="16"><Moon v-if="style_mode" /><Sunny v-else /></el-icon>
 			</button>
 			<div class="mmc">
-				<button class="win-btn min" title="最小化" @click="WinMin">
+				<button class="win-btn min" :title="$t('topBar.minimize')" @click="WinMin">
 					<el-icon size="14">
 						<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
 							<path
@@ -182,7 +190,7 @@ function toggle_theme() {
 						</svg>
 					</el-icon>
 				</button>
-				<button class="win-btn max" title="最大化" @click="WinTogMax">
+				<button class="win-btn max" :title="$t('topBar.maximize')" @click="WinTogMax">
 					<el-icon size="14">
 						<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
 							<path
@@ -192,7 +200,7 @@ function toggle_theme() {
 						</svg>
 					</el-icon>
 				</button>
-				<button class="win-btn close" title="关闭" @click="WinClose">
+				<button class="win-btn close" :title="$t('common.close')" @click="WinClose">
 					<el-icon size="14">
 						<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
 							<path

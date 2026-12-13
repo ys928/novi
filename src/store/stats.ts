@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { useNovelStore } from './novel';
+import { i18n } from '../i18n';
 
 const KEY = 'novi.stats.v1';
 // 心跳粒度：每 15 秒累计一次（页面隐藏时暂停）
@@ -91,9 +92,10 @@ export const useStatsStore = defineStore('stats', () => {
 });
 
 export function format_duration(seconds: number): string {
+	const t = i18n.global.t;
 	const s = Math.max(0, Math.round(seconds));
-	if (s < 60) return `${s} 秒`;
+	if (s < 60) return t('duration.seconds', { n: s });
 	const m = Math.floor(s / 60);
-	if (m < 60) return `${m} 分钟`;
-	return `${Math.floor(m / 60)} 小时 ${m % 60} 分钟`;
+	if (m < 60) return t('duration.minutes', { n: m });
+	return t('duration.hoursMinutes', { h: Math.floor(m / 60), m: m % 60 });
 }

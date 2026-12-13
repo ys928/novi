@@ -8,11 +8,20 @@ import './style.css';
 // P1-4：按需引入组件样式后，用语义色覆盖 Element Plus 设计令牌
 import './element-plus-theme.css';
 import App from './App.vue';
+import { i18n } from './i18n';
+import { useLocaleStore } from './store/locale';
 
 const pinia = createPinia();
 const app = createApp(App);
 
 app.use(pinia);
+app.use(i18n);
 app.use(router);
 app.directive('loading', ElLoading.directive);
-app.mount('#app');
+
+async function bootstrap() {
+	await useLocaleStore().init();
+	app.mount('#app');
+}
+
+void bootstrap();

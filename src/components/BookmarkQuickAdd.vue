@@ -2,10 +2,12 @@
 // P2-6：Ctrl+B 一键加书签 —— 取当前阅读位置（分页=当前页起始行 / 滚动=当前行 / EPUB=当前 CFI），
 // 弹备注输入框（可选），确认后写入书签。挂在 App.vue，全局可用。
 import { reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useNovelStore } from '../store/novel';
 import { Bookmark } from '../api/novel';
 import { ElMessage, ElInput, ElDialog, ElButton } from 'element-plus';
 
+const { t } = useI18n();
 const novel_store = useNovelStore();
 
 const show = ref(false);
@@ -36,7 +38,7 @@ function current_datetime() {
 
 function quick_add() {
 	if (!novel_store.isopen) {
-		ElMessage.info('先打开一本书，再添加书签');
+		ElMessage.info(t('reader.openBookForBookmark'));
 		return;
 	}
 	const sel = (window.getSelection()?.toString() || '').trim();
@@ -61,12 +63,12 @@ function quick_add() {
 async function on_confirm() {
 	await novel_store.add_bookmark({ ...form, label: label.value });
 	show.value = false;
-	ElMessage.success('成功添加书签!');
+	ElMessage.success(t('reader.bookmarkAdded'));
 }
 
 function on_cancel() {
 	show.value = false;
-	ElMessage.info('已取消添加书签');
+	ElMessage.info(t('reader.bookmarkCancelled'));
 }
 
 defineExpose({ quick_add });
@@ -75,17 +77,28 @@ defineExpose({ quick_add });
 <template>
 	<el-dialog v-model="show" width="420" class="bookmark-dialog">
 		<template #header>
-			<div>添加书签</div>
+			<div>{{ $t('reader.addBookmarkTitle') }}</div>
 		</template>
 		<div class="bm-pos">
-			<span>第 {{ form.chapter + 1 }} 章{{ novel_store.format === 'epub' ? '' : ' · 段 ' + (form.line + 1) }}</span>
+			<span>
+				{{
+					t('highlightPanel.chapterLabel', {
+						n: form.chapter + 1,
+						unit: novel_store.format === 'epub' ? t('common.sectionUnit') : t('common.chapterUnit'),
+					})
+				}}{{ novel_store.format === 'epub' ? '' : t('bookmarkPanel.paragraphLine', { line: form.line + 1 }) }}
+			</span>
 			<span class="bm-content" :title="form.content">{{ form.content }}</span>
 		</div>
-		<el-input placeholder="填写书签备注（可选）" v-model="label" @keyup.enter="on_confirm" />
+		<el-input
+			:placeholder="$t('reader.bookmarkNoteOptional')"
+			v-model="label"
+			@keyup.enter="on_confirm"
+		/>
 		<template #footer>
 			<div class="dialog-footer">
-				<el-button @click="on_cancel">取消</el-button>
-				<el-button type="primary" @click="on_confirm">确定</el-button>
+				<el-button @click="on_cancel">{{ $t('common.cancel') }}</el-button>
+				<el-button type="primary" @click="on_confirm">{{ $t('common.confirm') }}</el-button>
 			</div>
 		</template>
 	</el-dialog>

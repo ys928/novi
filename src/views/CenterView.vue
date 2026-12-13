@@ -4,6 +4,7 @@ import EpubView from '../components/Center/EpubView.vue';
 import TxtScrollView from '../components/Center/TxtScrollView.vue';
 import ShowInfo from '../components/Center/ShowInfo.vue';
 import { computed, ref, onMounted, onUnmounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { event } from '@tauri-apps/api';
 import { useShowStore } from '../store/show';
 import { useStyleStore } from '../store/style';
@@ -16,6 +17,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import * as dialog from '@tauri-apps/plugin-dialog';
 import * as fs from '@tauri-apps/plugin-fs';
 
+const { t } = useI18n();
 const show_store = useShowStore();
 const cursor_store = useCursorStore();
 const novel_store = useNovelStore();
@@ -43,7 +45,6 @@ const { register } = useHotkeys();
 register({
 	id: 'app.open-book',
 	keys: 'Ctrl+O',
-	label: '打开书籍',
 	combo: { key: 'o', ctrl: true },
 	handler: () => void open_book_dialog(),
 });
@@ -51,7 +52,6 @@ register({
 register({
 	id: 'app.close-book',
 	keys: 'Ctrl+X',
-	label: '关闭当前书籍',
 	combo: { key: 'x', ctrl: true },
 	handler: () => void close_book_confirm(),
 });
@@ -67,35 +67,35 @@ async function open_imported_paths(initialSelections?: string[]) {
 
 	await Novel.add_book_files(files);
 	if (files.length > 1) {
-		ElMessage.success(`已加入 ${files.length} 本书籍`);
+		ElMessage.success(t('book.addedCount', { n: files.length }));
 	}
 	await fun_open_book(files[0]);
 }
 
 async function close_book_confirm() {
-	const ret = await ElMessageBox.confirm('确定要关闭当前小说？', '注意', {
-		confirmButtonText: '关闭',
-		cancelButtonText: '取消',
+	const ret = await ElMessageBox.confirm(t('book.closeConfirm'), t('book.closeConfirmTitle'), {
+		confirmButtonText: t('book.closeBtn'),
+		cancelButtonText: t('common.cancel'),
 		type: 'warning',
 	});
 	if (ret == 'confirm') {
 		await novel_store.close();
 		show_store.set_prompt(true);
-		ElMessage.success('关闭成功');
+		ElMessage.success(t('book.closed'));
 	}
 }
 
 async function fun_open_book(path: string) {
 	const b = await fs.exists(path);
 	if (!b) {
-		await dialog.message('文件不存在！', { title: '打开失败', kind: 'warning' });
+		await dialog.message(t('book.fileNotFound'), { title: t('book.openFailed'), kind: 'warning' });
 		return;
 	}
 	const lower = path.toLowerCase();
 	if (lower.endsWith('.txt') || lower.endsWith('.epub')) {
 		await novel_store.open(path);
 	} else {
-		await dialog.message('不支持该类型文件！', { title: '打开失败', kind: 'warning' });
+		await dialog.message(t('book.unsupportedType'), { title: t('book.openFailed'), kind: 'warning' });
 	}
 }
 

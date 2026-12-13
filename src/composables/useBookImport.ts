@@ -1,6 +1,7 @@
 import * as dialog from '@tauri-apps/plugin-dialog';
 import { Novel, LibraryRecord } from '../api/novel';
 import { run_book_import, type BookImportMode } from './bookImportFlow';
+import { i18n } from '../i18n';
 
 export type BatchImportOutcome = {
 	all: LibraryRecord[];
@@ -22,9 +23,10 @@ export async function import_to_library(mode: BookImportMode = 'library'): Promi
 }
 
 export function import_result_message(added: number): string {
-	if (added === 0) return '所选书籍均已在书库中';
-	if (added === 1) return '已导入 1 本书籍';
-	return `已导入 ${added} 本书籍`;
+	const t = i18n.global.t;
+	if (added === 0) return t('importResult.allInLibrary');
+	if (added === 1) return t('importResult.oneImported');
+	return t('importResult.manyImported', { n: added });
 }
 
 /** 打开书籍：走同一套导入向导，返回要打开的第一本路径（已按路径排序） */
@@ -36,5 +38,6 @@ export async function resolve_books_for_open(initialSelections?: string[]): Prom
 }
 
 export async function warn_no_books() {
-	await dialog.message('未找到 TXT / EPUB 文件', { title: '打开失败', kind: 'warning' });
+	const t = i18n.global.t;
+	await dialog.message(t('importResult.noFiles'), { title: t('book.openFailed'), kind: 'warning' });
 }

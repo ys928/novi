@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Ref, computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useNovelStore } from '../../store/novel';
 import { useStyleStore } from '../../store/style';
 import { useShowStore } from '../../store/show';
@@ -18,6 +19,7 @@ const RESIZE_WAIT_MS = 200;
 const CHROME_SETTLE_MS = 320;
 const TOP_MARGIN_PX = 8;
 
+const { t } = useI18n();
 const novel_store = useNovelStore();
 const style_store = useStyleStore();
 const show_store = useShowStore();
@@ -222,7 +224,6 @@ const { register } = useHotkeys();
 register({
 	id: 'reader.epub-scroll.right',
 	keys: '→ / PageDown',
-	label: '下翻一屏（EPUB 滚动）',
 	combo: { key: 'ArrowRight' },
 	handler: () => void epub_scroll_key_action('ArrowRight'),
 });
@@ -322,7 +323,7 @@ function fun_add_bookmark() {
 	if (!content.value) return;
 	const cap = captureEpubSelection(content.value, novel_store.cur_ch_idx);
 	if (!cap) {
-		ElMessage.info('请先选中正文');
+		ElMessage.info(t('reader.selectTextFirst'));
 		return;
 	}
 	bookmark_form.id = generateUUID();
@@ -346,13 +347,13 @@ async function on_positive_click() {
 	};
 	await novel_store.add_bookmark(mark);
 	bookmark_form.label = '';
-	ElMessage.success('成功添加书签!');
+	ElMessage.success(t('reader.bookmarkAdded'));
 	show_edit_remark.value = false;
 }
 
 function on_negative_click() {
 	show_edit_remark.value = false;
-	ElMessage.info('已取消添加书签');
+	ElMessage.info(t('reader.bookmarkCancelled'));
 }
 </script>
 
@@ -375,26 +376,26 @@ function on_negative_click() {
 		<SelectionActionMenu :get-root="() => content" @bookmark="fun_add_bookmark" @highlight="begin_highlight" />
 		<el-dialog v-model="highlight_dialog" width="420" class="bookmark-dialog">
 			<template #header>
-				<div>高亮标注</div>
+				<div>{{ $t('reader.highlightTitle') }}</div>
 			</template>
 			<p class="hl-preview">{{ highlight_preview }}</p>
-			<el-input placeholder="备注（可选）" v-model="highlight_label" />
+			<el-input :placeholder="$t('reader.highlightNotePlaceholder')" v-model="highlight_label" />
 			<template #footer>
 				<div class="dialog-footer">
-					<el-button @click="cancel_highlight">取消</el-button>
-					<el-button type="primary" @click="confirm_highlight">确定</el-button>
+					<el-button @click="cancel_highlight">{{ $t('common.cancel') }}</el-button>
+					<el-button type="primary" @click="confirm_highlight">{{ $t('common.confirm') }}</el-button>
 				</div>
 			</template>
 		</el-dialog>
 		<el-dialog v-model="show_edit_remark" width="420" class="bookmark-dialog">
 			<template #header>
-				<div>书签备注</div>
+				<div>{{ $t('bookmarkPanel.noteTitle') }}</div>
 			</template>
-			<el-input placeholder="填写书签备注（可选）" v-model="bookmark_form.label" />
+			<el-input :placeholder="$t('reader.bookmarkNoteOptional')" v-model="bookmark_form.label" />
 			<template #footer>
 				<div class="dialog-footer">
-					<el-button @click="on_negative_click">取消</el-button>
-					<el-button type="primary" @click="on_positive_click">确定</el-button>
+					<el-button @click="on_negative_click">{{ $t('common.cancel') }}</el-button>
+					<el-button type="primary" @click="on_positive_click">{{ $t('common.confirm') }}</el-button>
 				</div>
 			</template>
 		</el-dialog>

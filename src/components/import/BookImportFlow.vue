@@ -3,6 +3,7 @@
  * 统一导入向导：选择文件/文件夹 → 解析 → 多本时确认列表（分页）→ 返回最终路径
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
 	register_book_import_runner,
 	unregister_book_import_runner,
@@ -16,6 +17,7 @@ import * as dialog from '@tauri-apps/plugin-dialog';
 import { ElDialog, ElButton, ElIcon, ElMessage } from 'element-plus';
 import { Document, Folder, Delete, ArrowLeft, ArrowRight, FolderOpened } from '@element-plus/icons-vue';
 
+const { t } = useI18n();
 const PAGE_SIZE = 50;
 
 const source_visible = ref(false);
@@ -77,8 +79,8 @@ function remove_source_at(i: number) {
 async function add_files() {
 	const selected = await dialog.open({
 		multiple: true,
-		title: '选择电子书文件',
-		filters: [{ name: '电子书', extensions: ['txt', 'epub'] }],
+		title: t('importFlow.pickFilesTitle'),
+		filters: [{ name: t('library.ebookFilter'), extensions: ['txt', 'epub'] }],
 	});
 	if (selected === null) return;
 	const paths = Array.isArray(selected) ? selected : [selected];
@@ -89,7 +91,7 @@ async function add_folders() {
 	const selected = await dialog.open({
 		multiple: true,
 		directory: true,
-		title: '选择文件夹（仅扫描直接子级）',
+		title: t('importFlow.pickFolderTitle'),
 	});
 	if (selected === null) return;
 	const paths = Array.isArray(selected) ? selected : [selected];
@@ -108,15 +110,15 @@ function merge_sources(paths: string[]) {
 
 async function proceed_from_sources() {
 	if (source_paths.value.length === 0) {
-		ElMessage.info('请先添加文件或文件夹');
+		ElMessage.info(t('importFlow.addSourcesFirst'));
 		return;
 	}
 	scanning.value = true;
 	try {
 		const files = await Novel.expand_import_paths(source_paths.value);
 		if (files.length === 0) {
-			await dialog.message('未找到 TXT / EPUB 文件。文件夹仅扫描直接子级。', {
-				title: '没有可导入的书籍',
+			await dialog.message(t('importFlow.noBooksFound'), {
+				title: t('importFlow.noBooksTitle'),
 				kind: 'warning',
 			});
 			if (skip_source_step) finish(null);
@@ -139,7 +141,7 @@ async function proceed_from_sources() {
 		confirm_visible.value = true;
 		source_visible.value = false;
 	} catch (e) {
-		await dialog.message(String(e), { title: '扫描失败', kind: 'error' });
+		await dialog.message(String(e), { title: t('importFlow.scanFailed'), kind: 'error' });
 		if (skip_source_step) finish(null);
 	} finally {
 		scanning.value = false;
@@ -162,7 +164,7 @@ const confirm_selected_count = computed(() => confirm_rows.value.length);
 function remove_row(global_index: number) {
 	confirm_rows.value.splice(global_index, 1);
 	if (confirm_rows.value.length === 0) {
-		ElMessage.info('列表已清空');
+		ElMessage.info(t('importFlow.listCleared'));
 		cancel_all();
 		return;
 	}
@@ -210,23 +212,23 @@ function on_confirm_closed() {
 	>
 		<template #header>
 			<div class="dlg-head">
-				<span class="dlg-title">导入书籍</span>
-				<span class="dlg-sub">可多次添加；文件夹仅扫描<strong>直接子级</strong>中的 TXT / EPUB</span>
+				<span class="dlg-title">{{ $t('importFlow.sourceTitle') }}</span>
+				<span class="dlg-sub">{{ $t('importFlow.sourceSub') }}</span>
 			</div>
 		</template>
 
 		<div class="source-actions">
 			<button type="button" class="pick-btn" :disabled="scanning" @click="add_files">
 				<el-icon><Document /></el-icon>
-				添加文件
+				{{ $t('importFlow.addFiles') }}
 			</button>
 			<button type="button" class="pick-btn" :disabled="scanning" @click="add_folders">
 				<el-icon><FolderOpened /></el-icon>
-				添加文件夹
+				{{ $t('importFlow.addFolder') }}
 			</button>
 		</div>
 
-		<div v-if="source_paths.length === 0" class="source-empty">尚未选择任何来源</div>
+		<div v-if="source_paths.length === 0" class="source-empty">{{ $t('importFlow.noSourceYet') }}</div>
 		<ul v-else class="source-list">
 			<li v-for="(p, i) in source_paths" :key="p" class="source-item">
 				<el-icon class="src-icon">
@@ -234,7 +236,13 @@ function on_confirm_closed() {
 					<Document v-else />
 				</el-icon>
 				<span class="src-path" :title="p">{{ source_label(p) }}</span>
-				<button type="button" class="src-rm" :disabled="scanning" title="移除" @click="remove_source_at(i)">
+				<button
+					type="button"
+					class="src-rm"
+					:disabled="scanning"
+					:title="$t('importFlow.remove')"
+					@click="remove_source_at(i)"
+				>
 					<el-icon><Delete /></el-icon>
 				</button>
 			</li>
@@ -242,8 +250,10 @@ function on_confirm_closed() {
 
 		<template #footer>
 			<div class="dlg-foot">
-				<el-button :disabled="scanning" @click="cancel_all">取消</el-button>
-				<el-button type="primary" :loading="scanning" @click="proceed_from_sources">继续</el-button>
+				<el-button :disabled="scanning" @click="cancel_all">{{ $t('common.cancel') }}</el-button>
+				<el-button type="primary" :loading="scanning" @click="proceed_from_sources">{{
+					$t('importFlow.continue')
+				}}</el-button>
 			</div>
 		</template>
 	</el-dialog>
@@ -258,8 +268,8 @@ function on_confirm_closed() {
 	>
 		<template #header>
 			<div class="dlg-head">
-				<span class="dlg-title">确认导入</span>
-				<span class="dlg-sub">共 {{ confirm_rows.length }} 本，可移除不需要的项</span>
+				<span class="dlg-title">{{ $t('importFlow.confirmTitle') }}</span>
+				<span class="dlg-sub">{{ $t('importFlow.confirmSub', { n: confirm_rows.length }) }}</span>
 			</div>
 		</template>
 
@@ -270,8 +280,8 @@ function on_confirm_closed() {
 					<span class="name">{{ row.name }}</span>
 					<span class="path" :title="row.path">{{ row.path }}</span>
 				</div>
-				<span v-if="row.in_library" class="tag-in-lib">已在书库</span>
-				<button type="button" class="row-rm" title="不导入此项" @click="remove_row_on_page(idx)">
+				<span v-if="row.in_library" class="tag-in-lib">{{ $t('importFlow.alreadyInLibrary') }}</span>
+				<button type="button" class="row-rm" :title="$t('importFlow.skipRow')" @click="remove_row_on_page(idx)">
 					<el-icon><Delete /></el-icon>
 				</button>
 			</li>
@@ -281,7 +291,9 @@ function on_confirm_closed() {
 			<button type="button" class="pager-btn" :disabled="confirm_page <= 1" @click="confirm_page--">
 				<el-icon><ArrowLeft /></el-icon>
 			</button>
-			<span class="pager-text">第 {{ confirm_page }} / {{ confirm_total_pages }} 页</span>
+			<span class="pager-text">{{
+				$t('importFlow.pageOf', { page: confirm_page, total: confirm_total_pages })
+			}}</span>
 			<button type="button" class="pager-btn" :disabled="confirm_page >= confirm_total_pages" @click="confirm_page++">
 				<el-icon><ArrowRight /></el-icon>
 			</button>
@@ -289,9 +301,13 @@ function on_confirm_closed() {
 
 		<template #footer>
 			<div class="dlg-foot">
-				<el-button @click="cancel_all">取消</el-button>
+				<el-button @click="cancel_all">{{ $t('common.cancel') }}</el-button>
 				<el-button type="primary" @click="confirm_import">
-					导入{{ confirm_selected_count > 0 ? `（${confirm_selected_count}）` : '' }}
+					{{
+						confirm_selected_count > 0
+							? $t('importFlow.importCount', { n: confirm_selected_count })
+							: $t('common.import')
+					}}
 				</el-button>
 			</div>
 		</template>

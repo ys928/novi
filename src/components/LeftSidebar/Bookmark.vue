@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
 import { useNovelStore } from '../../store/novel';
 import { useLibraryStore } from '../../store/library';
 import { Novel, Bookmark, LibraryRecord } from '../../api/novel';
 import { ElScrollbar, ElPopover, ElMessage, ElInput, ElDialog, ElButton } from 'element-plus';
 
+const { t } = useI18n();
 const novel_store = useNovelStore();
 const library_store = useLibraryStore();
 
@@ -107,7 +109,7 @@ async function jump(item: AllItem) {
 		return;
 	}
 	if (item.path_missing) {
-		ElMessage.warning('该书籍文件已丢失，请在书架 / 历史中重新定位后再跳转');
+		ElMessage.warning(t('bookmarkPanel.missingFile'));
 		return;
 	}
 	// 跨书跳转：先打开书，打开完成后再按书签 id 定位
@@ -151,14 +153,14 @@ function open_edit() {
 async function save_edit() {
 	const ok = await Novel.edit_bookmark(edit_dialog.book_id, edit_dialog.id, edit_dialog.label);
 	if (!ok) {
-		ElMessage.error('书签不存在或已被删除');
+		ElMessage.error(t('bookmarkPanel.notFound'));
 	} else {
 		// 同步本地两份数据源
 		const in_store = novel_store.bookmark.find((b) => b.id === edit_dialog.id);
 		if (in_store) in_store.label = edit_dialog.label;
 		const in_all = all_items.value.find((x) => x.bm.id === edit_dialog.id);
 		if (in_all) in_all.bm.label = edit_dialog.label;
-		ElMessage.success('备注已更新');
+		ElMessage.success(t('bookmarkPanel.noteSaved'));
 	}
 	edit_dialog.visible = false;
 }
@@ -183,7 +185,7 @@ async function del_mark() {
 <template>
 	<div class="Bookmark panel-shell">
 		<div class="panel-title">
-			<span>书签</span>
+			<span>{{ $t('bookmarkPanel.bookmark') }}</span>
 			<!-- P2-6：本书 / 跨书范围切换 -->
 			<div class="scope-tabs">
 				<button
@@ -191,9 +193,9 @@ async function del_mark() {
 					:disabled="!novel_store.isopen"
 					@click="scope = 'book'"
 				>
-					本书
+					{{ $t('bookmarkPanel.thisBook') }}
 				</button>
-				<button :class="{ on: scope === 'all' }" @click="scope = 'all'">全部</button>
+				<button :class="{ on: scope === 'all' }" @click="scope = 'all'">{{ $t('common.all') }}</button>
 			</div>
 		</div>
 		<div class="panel-list content">
@@ -203,21 +205,27 @@ async function del_mark() {
 						v-for="item in items"
 						:key="item.book_id + item.bm.id"
 						placement="right"
-						title="备注"
+						:title="$t('bookmarkPanel.noteTitle')"
 						:width="200"
 						trigger="hover"
-						:content="item.bm.label || '无备注'"
+						:content="item.bm.label || $t('common.noNote')"
 					>
 						<template #reference>
 							<div class="mark_item" @dblclick="jump(item)" @contextmenu.prevent="on_item_menu(item, $event)">
 								<div class="label">{{ item.bm.content }}</div>
 								<div v-if="scope === 'all'" class="book-name">{{ item.book_name }}</div>
 								<div class="bottom">
-									<span
-										>第 {{ item.bm.chapter + 1 }} 章{{
-											novel_store.format === 'epub' ? '' : ' · 段 ' + (item.bm.line + 1)
-										}}</span
-									>
+									<span>
+										{{
+											t('highlightPanel.chapterLabel', {
+												n: item.bm.chapter + 1,
+												unit:
+													item.bm.cfi != null || novel_store.format === 'epub'
+														? t('common.sectionUnit')
+														: t('common.chapterUnit'),
+											})
+										}}{{ novel_store.format === 'epub' ? '' : t('bookmarkPanel.paragraphLine', { line: item.bm.line + 1 }) }}
+									</span>
 									<span>{{ item.bm.datetime }}</span>
 								</div>
 							</div>
@@ -225,24 +233,29 @@ async function del_mark() {
 					</el-popover>
 				</template>
 				<div v-else class="panel-empty">
-					{{ scope === 'book' ? '暂无书签\nCtrl+B 或选中正文后添加' : '全部书籍暂无书签' }}
+					{{ scope === 'book' ? $t('bookmarkPanel.emptyBook') : $t('bookmarkPanel.emptyAll') }}
 				</div>
 			</el-scrollbar>
 		</div>
 		<div class="ctx-menu" ref="dev_menu" v-show="is_show_menu">
-			<div class="item" @click="menu_item && jump(menu_item)">跳转到此</div>
-			<div class="item" @click="open_edit">编辑备注</div>
-			<div class="item" @click="del_mark">删除书签</div>
+			<div class="item" @click="menu_item && jump(menu_item)">{{ $t('bookmarkPanel.jump') }}</div>
+			<div class="item" @click="open_edit">{{ $t('bookmarkPanel.editNote') }}</div>
+			<div class="item" @click="del_mark">{{ $t('bookmarkPanel.deleteBookmark') }}</div>
 		</div>
 		<el-dialog v-model="edit_dialog.visible" width="420" class="bookmark-dialog">
 			<template #header>
-				<div>编辑备注</div>
+				<div>{{ $t('bookmarkPanel.editNote') }}</div>
 			</template>
-			<el-input v-model="edit_dialog.label" placeholder="书签备注" maxlength="100" @keyup.enter="save_edit" />
+			<el-input
+				v-model="edit_dialog.label"
+				:placeholder="$t('bookmarkPanel.bookmarkNotePlaceholder')"
+				maxlength="100"
+				@keyup.enter="save_edit"
+			/>
 			<template #footer>
 				<div class="dialog-footer">
-					<el-button @click="edit_dialog.visible = false">取消</el-button>
-					<el-button type="primary" @click="save_edit">保存</el-button>
+					<el-button @click="edit_dialog.visible = false">{{ $t('common.cancel') }}</el-button>
+					<el-button type="primary" @click="save_edit">{{ $t('common.save') }}</el-button>
 				</div>
 			</template>
 		</el-dialog>

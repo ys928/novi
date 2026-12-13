@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Ref, computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useNovelStore } from '../../store/novel';
 import { useStyleStore } from '../../store/style';
 import { useShowStore } from '../../store/show';
@@ -25,6 +26,7 @@ const TOP_MARGIN_PX = 8;
 const ARROW_STEP_PX = 64;
 const PAGE_STEP_RATIO = 0.9;
 
+const { t } = useI18n();
 const novel_store = useNovelStore();
 const style_store = useStyleStore();
 const show_store = useShowStore();
@@ -40,7 +42,7 @@ let programmaticScroll = false;
 // 待恢复的行号（打开续读 / 目录、书签跳转时置位）；负值表示恢复到章末
 let pending_line: number | null = null;
 
-const chapter_title = computed(() => novel_store.show_chapter.title || '未命名章节');
+const chapter_title = computed(() => novel_store.show_chapter.title || t('common.unnamedChapter'));
 
 const line_starts = computed(() => lineCharStarts(novel_store.show_chapter.lines));
 const chapter_hl = computed(() => chapterHighlights(novel_store.highlight, novel_store.cur_ch_idx));
@@ -238,14 +240,12 @@ const { register } = useHotkeys();
 register({
 	id: 'reader.txt-scroll.down',
 	keys: '↓',
-	label: '下滚（滚动模式）',
 	combo: { key: 'ArrowDown' },
 	handler: () => void scroll_key_action('ArrowDown'),
 });
 register({
 	id: 'reader.txt-scroll.up',
 	keys: '↑',
-	label: '上滚（滚动模式）',
 	combo: { key: 'ArrowUp' },
 	handler: () => void scroll_key_action('ArrowUp'),
 });
@@ -316,7 +316,7 @@ async function turn_chapter(dir: 'next' | 'prev') {
 	const moved = dir === 'next' ? await novel_store.next_chapter() : await novel_store.prev_chapter();
 	if (!moved) {
 		pending_line = null;
-		ElMessage.warning(dir === 'next' ? '已经到最后一章了' : '已经是第一章了');
+		ElMessage.warning(dir === 'next' ? t('reader.lastChapter') : t('reader.firstChapter'));
 	}
 }
 
@@ -346,7 +346,7 @@ function fun_add_bookmark() {
 	if (!root) return;
 	const anchor = txtBookmarkFromSelection(root, novel_store.show_chapter.lines);
 	if (!anchor) {
-		ElMessage.info('请先选中正文');
+		ElMessage.info(t('reader.selectTextFirst'));
 		return;
 	}
 	bookmark_form.id = generateUUID();
@@ -370,13 +370,13 @@ async function on_positive_click() {
 	};
 	await novel_store.add_bookmark(mark);
 	bookmark_form.label = '';
-	ElMessage.success('成功添加书签!');
+	ElMessage.success(t('reader.bookmarkAdded'));
 	show_edit_remark.value = false;
 }
 
 function on_negative_click() {
 	show_edit_remark.value = false;
-	ElMessage.info('已取消添加书签');
+	ElMessage.info(t('reader.bookmarkCancelled'));
 }
 </script>
 
@@ -401,26 +401,26 @@ function on_negative_click() {
 		<SelectionActionMenu :get-root="txt_content_root" @bookmark="fun_add_bookmark" @highlight="begin_highlight" />
 		<el-dialog v-model="highlight_dialog" width="420" class="bookmark-dialog">
 			<template #header>
-				<div>高亮标注</div>
+				<div>{{ $t('reader.highlightTitle') }}</div>
 			</template>
 			<p class="hl-preview">{{ highlight_preview }}</p>
-			<el-input placeholder="备注（可选）" v-model="highlight_label" />
+			<el-input :placeholder="$t('reader.highlightNotePlaceholder')" v-model="highlight_label" />
 			<template #footer>
 				<div class="dialog-footer">
-					<el-button @click="cancel_highlight">取消</el-button>
-					<el-button type="primary" @click="confirm_highlight">确定</el-button>
+					<el-button @click="cancel_highlight">{{ $t('common.cancel') }}</el-button>
+					<el-button type="primary" @click="confirm_highlight">{{ $t('common.confirm') }}</el-button>
 				</div>
 			</template>
 		</el-dialog>
 		<el-dialog v-model="show_edit_remark" width="420" class="bookmark-dialog">
 			<template #header>
-				<div>书签备注</div>
+				<div>{{ $t('bookmarkPanel.noteTitle') }}</div>
 			</template>
-			<el-input placeholder="填写书签备注（可选）" v-model="bookmark_form.label" />
+			<el-input :placeholder="$t('reader.bookmarkNoteOptional')" v-model="bookmark_form.label" />
 			<template #footer>
 				<div class="dialog-footer">
-					<el-button @click="on_negative_click">取消</el-button>
-					<el-button type="primary" @click="on_positive_click">确定</el-button>
+					<el-button @click="on_negative_click">{{ $t('common.cancel') }}</el-button>
+					<el-button type="primary" @click="on_positive_click">{{ $t('common.confirm') }}</el-button>
 				</div>
 			</template>
 		</el-dialog>

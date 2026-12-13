@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from 'vue';
+import { useI18n } from 'vue-i18n';
+
+useI18n();
 import { useSelectionActionMenu } from '../../composables/useSelectionActionMenu';
 
 const props = defineProps<{
@@ -39,8 +42,8 @@ defineExpose({ hide });
 		:style="menuStyle()"
 		@mousedown.prevent
 	>
-		<div class="item" @click="onBookmark">添加书签</div>
-		<div class="item" @click="onHighlight">添加高亮</div>
+		<div class="item" @click="onBookmark">{{ $t('selectionMenu.addBookmark') }}</div>
+		<div class="item" @click="onHighlight">{{ $t('selectionMenu.addHighlight') }}</div>
 	</div>
 </template>
 

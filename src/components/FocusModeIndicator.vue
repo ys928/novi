@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { onUnmounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useLayoutStore } from '../store/layout';
 import { useNovelStore } from '../store/novel';
 
+const { t } = useI18n();
 const layout_store = useLayoutStore();
 const novel_store = useNovelStore();
 
@@ -22,10 +24,10 @@ function clear_toast_timer() {
 function flash_toast(entering: boolean) {
 	clear_toast_timer();
 	if (entering) {
-		toast_title.value = '专注阅读';
-		toast_hint.value = 'Esc 或单击正文退出';
+		toast_title.value = t('focus.focusReading');
+		toast_hint.value = t('focus.exitHint');
 	} else {
-		toast_title.value = '已退出专注';
+		toast_title.value = t('focus.exited');
 		toast_hint.value = '';
 	}
 	toast_show.value = true;
@@ -51,7 +53,7 @@ onUnmounted(clear_toast_timer);
 <template>
 	<Transition name="focus-toast">
 		<div v-if="toast_show" class="focus-toast" role="status" aria-live="polite">
-			<span class="focus-toast-enter" v-if="toast_hint">已进入</span>
+			<span class="focus-toast-enter" v-if="toast_hint">{{ $t('focus.entered') }}</span>
 			<span class="focus-toast-main">{{ toast_title }}</span>
 			<template v-if="toast_hint">
 				<span class="focus-toast-sep" aria-hidden="true">·</span>
@@ -63,10 +65,10 @@ onUnmounted(clear_toast_timer);
 		<div
 			v-if="layout_store.focusMode && novel_store.isopen"
 			class="focus-badge"
-			title="专注阅读 · Esc 或单击正文退出 · 顶部 / 底部边缘唤出菜单"
+			:title="$t('focus.badgeTitle')"
 		>
 			<span class="focus-badge-dot" aria-hidden="true" />
-			<span>专注</span>
+			<span>{{ $t('focus.badge') }}</span>
 		</div>
 	</Transition>
 </template>

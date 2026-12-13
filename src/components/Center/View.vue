@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Ref, ref, computed, onMounted, onUnmounted, nextTick, reactive, watch, shallowRef } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useNovelStore } from '../../store/novel';
 import { useStyleStore } from '../../store/style';
 import { useShowStore } from '../../store/show';
@@ -64,6 +65,7 @@ const RESIZE_WAIT_MS = 200;
 /** 顶栏 / 底栏显隐后等待布局稳定再重分页 */
 const CHROME_SETTLE_MS = 320;
 
+const { t } = useI18n();
 const novel_store = useNovelStore();
 const style_store = useStyleStore();
 const show_store = useShowStore();
@@ -220,7 +222,6 @@ const { register } = useHotkeys();
 register({
 	id: 'reader.paged.next',
 	keys: '→ / PageDown',
-	label: '下一页',
 	combo: { key: 'ArrowRight' },
 	handler: () => void turnPage('next'),
 });
@@ -237,7 +238,6 @@ register({
 register({
 	id: 'reader.paged.prev',
 	keys: '← / PageUp',
-	label: '上一页',
 	combo: { key: 'ArrowLeft' },
 	handler: () => void turnPage('prev'),
 });
@@ -254,7 +254,6 @@ register({
 register({
 	id: 'reader.paged.space',
 	keys: 'Space',
-	label: '下一页',
 	combo: { key: ' ' },
 	// 焦点在按钮上时 Space 会触发按钮点击，交给按钮原生行为
 	skipInteractive: true,
@@ -655,7 +654,7 @@ async function turnToAdjacentChapter(dir: 'next' | 'prev') {
 	try {
 		const moved = dir === 'next' ? await novel_store.next_chapter() : await novel_store.prev_chapter();
 		if (!moved) {
-			ElMessage.warning(dir === 'next' ? '已经到最后一页了' : '已经是第一页了');
+			ElMessage.warning(dir === 'next' ? t('reader.lastPage') : t('reader.firstPage'));
 			return;
 		}
 		const { pages: built } = await buildPages();
@@ -671,7 +670,7 @@ async function turnToAdjacentChapter(dir: 'next' | 'prev') {
 
 async function turnPage(dir: 'next' | 'prev') {
 	if (!novel_store.isopen) {
-		ElMessage.warning('你还未打开小说');
+		ElMessage.warning(t('reader.noBookOpen'));
 		return;
 	}
 	if (turning || flipping.value) {
@@ -794,7 +793,7 @@ async function fun_add_bookmark() {
 	if (novel_store.format === 'epub') {
 		const cap = captureEpubSelection(ref_body.value, novel_store.cur_ch_idx);
 		if (!cap) {
-			ElMessage.info('请先选中正文');
+			ElMessage.info(t('reader.selectTextFirst'));
 			return;
 		}
 		bookmark.id = generateUUID();
@@ -809,7 +808,7 @@ async function fun_add_bookmark() {
 	}
 	const anchor = txtBookmarkFromSelection(ref_body.value, novel_store.show_chapter.lines);
 	if (!anchor) {
-		ElMessage.info('请先选中正文');
+		ElMessage.info(t('reader.selectTextFirst'));
 		return;
 	}
 	bookmark.id = generateUUID();
@@ -843,13 +842,13 @@ function generateUUID() {
 
 function onNegativeClick() {
 	show_edit_remark.value = false;
-	ElMessage.info('已取消添加书签');
+	ElMessage.info(t('reader.bookmarkCancelled'));
 }
 
 async function onPositiveClick() {
 	await novel_store.add_bookmark(bookmark);
 	bookmark.label = '';
-	ElMessage.success('成功添加书签!');
+	ElMessage.success(t('reader.bookmarkAdded'));
 	show_edit_remark.value = false;
 }
 </script>
@@ -876,9 +875,9 @@ async function onPositiveClick() {
 							</template>
 						</div>
 						<div class="running-foot">
-							<span class="rest">还剩 {{ underView.remaining }} 页</span>
+							<span class="rest">{{ $t('reader.pagesRemaining', { n: underView.remaining }) }}</span>
 							<span class="pg">{{ underView.pageNo }}</span>
-							<span class="rest spacer">{{ underView.chapterPages }} 页</span>
+							<span class="rest spacer">{{ $t('reader.chapterPages', { n: underView.chapterPages }) }}</span>
 						</div>
 					</div>
 				</div>
@@ -914,9 +913,9 @@ async function onPositiveClick() {
 								</template>
 							</div>
 							<div class="running-foot">
-								<span class="rest">还剩 {{ frontView.remaining }} 页</span>
+								<span class="rest">{{ $t('reader.pagesRemaining', { n: frontView.remaining }) }}</span>
 								<span class="pg">{{ frontView.pageNo }}</span>
-								<span class="rest spacer">{{ frontView.chapterPages }} 页</span>
+								<span class="rest spacer">{{ $t('reader.chapterPages', { n: frontView.chapterPages }) }}</span>
 							</div>
 						</div>
 						<div class="fold-glint" />
@@ -936,26 +935,26 @@ async function onPositiveClick() {
 		<SelectionActionMenu :get-root="() => ref_body" @bookmark="fun_add_bookmark" @highlight="begin_highlight" />
 		<el-dialog v-model="highlight_dialog" width="420" class="bookmark-dialog">
 			<template #header>
-				<div>高亮标注</div>
+				<div>{{ $t('reader.highlightTitle') }}</div>
 			</template>
 			<p class="hl-preview">{{ highlight_preview }}</p>
-			<el-input placeholder="备注（可选）" v-model="highlight_label" />
+			<el-input :placeholder="$t('reader.highlightNotePlaceholder')" v-model="highlight_label" />
 			<template #footer>
 				<div class="dialog-footer">
-					<el-button @click="cancel_highlight">取消</el-button>
-					<el-button type="primary" @click="confirm_highlight">确定</el-button>
+					<el-button @click="cancel_highlight">{{ $t('common.cancel') }}</el-button>
+					<el-button type="primary" @click="confirm_highlight">{{ $t('common.confirm') }}</el-button>
 				</div>
 			</template>
 		</el-dialog>
 		<el-dialog v-model="show_edit_remark" width="420" class="bookmark-dialog">
 			<template #header>
-				<div>书签备注</div>
+				<div>{{ $t('bookmarkPanel.noteTitle') }}</div>
 			</template>
-			<el-input placeholder="填写书签备注（可选）" v-model="bookmark.label" />
+			<el-input :placeholder="$t('reader.bookmarkNoteOptional')" v-model="bookmark.label" />
 			<template #footer>
 				<div class="dialog-footer">
-					<el-button @click="onNegativeClick">取消</el-button>
-					<el-button type="primary" @click="onPositiveClick">确定</el-button>
+					<el-button @click="onNegativeClick">{{ $t('common.cancel') }}</el-button>
+					<el-button type="primary" @click="onPositiveClick">{{ $t('common.confirm') }}</el-button>
 				</div>
 			</template>
 		</el-dialog>

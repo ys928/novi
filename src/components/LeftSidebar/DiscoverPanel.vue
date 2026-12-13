@@ -2,12 +2,14 @@
 // P0-3 / P2-9：「发现」占位页 —— 在线书源 / 资源入口预留说明，避免空按钮显得半成品；
 // 提供本地导入快捷入口，未打开书也能从发现页一步进入书架。
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useLibraryStore } from '../../store/library';
 import { useLayoutStore } from '../../store/layout';
 import { ElMessage, ElIcon } from 'element-plus';
 import * as dialog from '@tauri-apps/plugin-dialog';
 import { import_to_library, import_result_message } from '../../composables/useBookImport';
 
+const { t } = useI18n();
 const library_store = useLibraryStore();
 const layout_store = useLayoutStore();
 const importing = ref(false);
@@ -20,11 +22,11 @@ async function import_books() {
 		if (!outcome) return;
 		library_store.bump();
 		const msg = import_result_message(outcome.added);
-		if (outcome.added > 0) ElMessage.success(`${msg}，已为你打开书架`);
+		if (outcome.added > 0) ElMessage.success(t('discover.importedOpenShelf', { msg }));
 		else ElMessage.info(msg);
 		layout_store.open_secondary('library');
 	} catch (e) {
-		await dialog.message(String(e), { title: '导入失败', kind: 'error' });
+		await dialog.message(String(e), { title: t('library.importFailed'), kind: 'error' });
 	} finally {
 		importing.value = false;
 	}
@@ -33,7 +35,7 @@ async function import_books() {
 
 <template>
 	<div class="DiscoverPanel panel-shell">
-		<div class="panel-title">发现</div>
+		<div class="panel-title">{{ $t('discover.title') }}</div>
 		<div class="discover-body">
 			<div class="discover-icon">
 				<el-icon size="28">
@@ -45,15 +47,12 @@ async function import_books() {
 					</svg>
 				</el-icon>
 			</div>
-			<div class="discover-title">在线书源即将到来</div>
-			<div class="discover-desc">
-				发现页计划提供在线书源与资源入口，目前仍在规划中。<br />
-				现阶段可以先导入本地 TXT / EPUB 书籍开始阅读：
-			</div>
+			<div class="discover-title">{{ $t('discover.comingSoon') }}</div>
+			<div class="discover-desc">{{ $t('discover.desc') }}</div>
 			<button class="discover-import" :disabled="importing" @click="import_books">
-				{{ importing ? '导入中…' : '导入' }}
+				{{ importing ? $t('common.importing') : $t('common.import') }}
 			</button>
-			<button class="discover-shelf" @click="layout_store.open_secondary('library')">打开书架</button>
+			<button class="discover-shelf" @click="layout_store.open_secondary('library')">{{ $t('discover.openShelf') }}</button>
 		</div>
 	</div>
 </template>
@@ -86,6 +85,7 @@ async function import_books() {
 		font-size: 12px;
 		line-height: 1.7;
 		color: var(--text-color1);
+		white-space: pre-line;
 	}
 
 	.discover-import {

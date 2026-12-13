@@ -1,57 +1,55 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Novel } from '../../api/novel';
 import { useLibraryStore } from '../../store/library';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import * as dialog from '@tauri-apps/plugin-dialog';
 
+const { t } = useI18n();
 const library_store = useLibraryStore();
 const busy = ref(false);
 
-// 导出：整份配置（书库、进度、书签、设置）写为 JSON 备份文件
 async function export_backup() {
 	if (busy.value) return;
 	const path = await dialog.save({
 		defaultPath: 'novi-backup.json',
-		filters: [{ name: 'Novi 备份', extensions: ['json'] }],
+		filters: [{ name: t('backup.filterName'), extensions: ['json'] }],
 	});
 	if (!path) return;
 	busy.value = true;
 	try {
 		await Novel.backup_export(path);
-		ElMessage.success('备份已导出');
+		ElMessage.success(t('backup.exported'));
 	} catch (e) {
-		await dialog.message(String(e), { title: '导出失败', kind: 'error' });
+		await dialog.message(String(e), { title: t('backup.exportFailed'), kind: 'error' });
 	} finally {
 		busy.value = false;
 	}
 }
 
-// 导入：全量替换当前配置（二次确认后执行）
 async function import_backup() {
 	if (busy.value) return;
 	const selected = await dialog.open({
 		multiple: false,
-		filters: [{ name: 'Novi 备份', extensions: ['json'] }],
+		filters: [{ name: t('backup.filterName'), extensions: ['json'] }],
 	});
 	if (!selected || Array.isArray(selected)) return;
-	const ret = await ElMessageBox.confirm(
-		'导入将全量替换当前配置（包括书库、阅读进度、书签与设置），且不可恢复。确定继续？',
-		'导入备份',
-		{
-			confirmButtonText: '导入',
-			cancelButtonText: '取消',
-			type: 'warning',
-		},
-	);
+	const ret = await ElMessageBox.confirm(t('backup.importBody'), t('backup.importTitle'), {
+		confirmButtonText: t('common.import'),
+		cancelButtonText: t('common.cancel'),
+		type: 'warning',
+	});
 	if (ret !== 'confirm') return;
 	busy.value = true;
 	try {
 		const count = await Novel.backup_import(selected);
 		library_store.bump();
-		ElMessage.success(count > 0 ? `已导入 ${count} 本书籍记录` : '已导入（书库为空）');
+		ElMessage.success(
+			count > 0 ? t('backup.importedCount', { count }) : t('backup.importedEmpty'),
+		);
 	} catch (e) {
-		await dialog.message(String(e), { title: '导入失败', kind: 'error' });
+		await dialog.message(String(e), { title: t('backup.importFailed'), kind: 'error' });
 	} finally {
 		busy.value = false;
 	}
@@ -62,14 +60,14 @@ async function import_backup() {
 	<div class="Toolbox">
 		<div class="tools-group">
 			<div class="tool-card">
-				<div class="tool-name">备份个人数据</div>
-				<div class="tool-desc">导出书库、阅读进度、书签与设置为 JSON 文件</div>
-				<button class="tool-btn" :disabled="busy" @click="export_backup">导出备份</button>
+				<div class="tool-name">{{ $t('backup.exportTitle') }}</div>
+				<div class="tool-desc">{{ $t('backup.exportDesc') }}</div>
+				<button class="tool-btn" :disabled="busy" @click="export_backup">{{ $t('backup.exportBtn') }}</button>
 			</div>
 			<div class="tool-card">
-				<div class="tool-name">从备份恢复</div>
-				<div class="tool-desc">导入备份并全量替换当前配置（导入前会二次确认）</div>
-				<button class="tool-btn" :disabled="busy" @click="import_backup">导入备份</button>
+				<div class="tool-name">{{ $t('backup.importTitleCard') }}</div>
+				<div class="tool-desc">{{ $t('backup.importDesc') }}</div>
+				<button class="tool-btn" :disabled="busy" @click="import_backup">{{ $t('backup.importBtn') }}</button>
 			</div>
 		</div>
 	</div>

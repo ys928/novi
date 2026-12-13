@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { Ref, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useNovelStore } from '../../store/novel';
 import { Novel } from '../../api/novel';
 import { ContentHit, search_epub } from '../../reader/search';
 import { ElMessage, ElScrollbar, ElInput, ElButton, ElIcon } from 'element-plus';
 import { Search } from '@element-plus/icons-vue';
 
+const { t } = useI18n();
 const novel_store = useNovelStore();
 const query = ref('');
 const show_loading = ref(false);
@@ -21,7 +23,7 @@ onMounted(() => {
 async function run_search() {
 	const q = query.value.trim();
 	if (!novel_store.isopen) {
-		ElMessage.info('请先打开小说');
+		ElMessage.info(t('reader.noBookOpen'));
 		return;
 	}
 	if (!q) return;
@@ -44,7 +46,10 @@ async function run_search() {
 
 function chapter_title_of(idx: number): string {
 	const item = novel_store.cata.find((c) => c.idx === idx);
-	return item?.title || `第 ${idx + 1} 章`;
+	return (
+		item?.title ||
+		t('highlightPanel.chapterLabel', { n: idx + 1, unit: t('common.chapterUnit') })
+	);
 }
 
 async function jump(hit: ContentHit) {
@@ -83,13 +88,13 @@ function context_parts(hit: ContentHit): Array<{ text: string; hit: boolean }> {
 
 <template>
 	<div class="FindPanel panel-shell">
-		<div class="panel-title">正文搜索</div>
+		<div class="panel-title">{{ $t('findPanel.title') }}</div>
 		<div class="panel-search">
 			<el-input
 				ref="input_el"
 				v-model="query"
 				class="panel-search-input panel-search-field"
-				placeholder="Ctrl+F 搜索正文"
+				:placeholder="$t('findPanel.searchPlaceholder')"
 				clearable
 				@keydown.enter="run_search"
 			/>
@@ -115,9 +120,9 @@ function context_parts(hit: ContentHit): Array<{ text: string; hit: boolean }> {
 					</div>
 				</div>
 				<div v-if="!show_loading && results.length === 0" class="panel-empty">
-					<template v-if="!novel_store.isopen">打开小说后可搜索正文</template>
-					<template v-else-if="searched">没有找到「{{ query.trim() }}」</template>
-					<template v-else>输入关键词回车搜索全书正文</template>
+					<template v-if="!novel_store.isopen">{{ $t('findPanel.openBookHint') }}</template>
+					<template v-else-if="searched">{{ $t('findPanel.noResults', { q: query.trim() }) }}</template>
+					<template v-else>{{ $t('findPanel.hintSearch') }}</template>
 				</div>
 			</el-scrollbar>
 		</div>

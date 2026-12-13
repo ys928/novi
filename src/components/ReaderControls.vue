@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, Ref, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useCursorStore } from '../store/cursor';
 import { useNovelStore } from '../store/novel';
 import { ElIcon } from 'element-plus';
 import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue';
 
+const { t } = useI18n();
 const cursor_store = useCursorStore();
 const novel_store = useNovelStore();
 
@@ -14,9 +16,9 @@ const bar_el = ref() as Ref<HTMLElement>;
 const chapter_label = computed(() => {
 	if (!novel_store.isopen) return '';
 	if (novel_store.format === 'epub') {
-		return novel_store.cata.find((c) => c.idx === novel_store.cur_ch_idx)?.title || '未命名章节';
+		return novel_store.cata.find((c) => c.idx === novel_store.cur_ch_idx)?.title || t('common.unnamedChapter');
 	}
-	return novel_store.show_chapter.title || '未命名章节';
+	return novel_store.show_chapter.title || t('common.unnamedChapter');
 });
 
 // P0-6：全书进度统一从 novel store 取（与书架 / 历史列表同源）
@@ -85,9 +87,14 @@ function on_bar_pointer_up(e: PointerEvent) {
 	<div @mouseenter="cursor_store.set_style('default')" class="ReaderControls">
 		<template v-if="novel_store.isopen">
 			<div class="side">
-				<button class="ch-btn" :disabled="!can_prev" title="上一章" @click="novel_store.prev_chapter()">
+				<button
+					class="ch-btn"
+					:disabled="!can_prev"
+					:title="$t('readerControls.prevChapter')"
+					@click="novel_store.prev_chapter()"
+				>
 					<el-icon size="13"><ArrowLeft /></el-icon>
-					<span>上一章</span>
+					<span>{{ $t('readerControls.prevChapter') }}</span>
 				</button>
 			</div>
 			<div class="center">
@@ -95,7 +102,7 @@ function on_bar_pointer_up(e: PointerEvent) {
 				<div
 					class="progress"
 					ref="bar_el"
-					:title="`全书进度 ${progress}% · 拖动或点击跳转`"
+					:title="$t('readerControls.progressTitle', { pct: progress })"
 					:class="{ dragging }"
 					@pointerdown="on_bar_pointer_down"
 					@pointermove="on_bar_pointer_move"
@@ -111,14 +118,19 @@ function on_bar_pointer_up(e: PointerEvent) {
 				<span class="pct">{{ shown_pct }}%</span>
 			</div>
 			<div class="side right">
-				<button class="ch-btn" :disabled="!can_next" title="下一章" @click="novel_store.next_chapter()">
-					<span>下一章</span>
+				<button
+					class="ch-btn"
+					:disabled="!can_next"
+					:title="$t('readerControls.nextChapter')"
+					@click="novel_store.next_chapter()"
+				>
+					<span>{{ $t('readerControls.nextChapter') }}</span>
 					<el-icon size="13"><ArrowRight /></el-icon>
 				</button>
 			</div>
 		</template>
 		<template v-else>
-			<span class="muted">准备就绪 · Ctrl+O 打开小说</span>
+			<span class="muted">{{ $t('readerControls.idle') }}</span>
 		</template>
 	</div>
 </template>

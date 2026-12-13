@@ -1,12 +1,16 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+
+useI18n();
+</script>
 
 <template>
 	<div class="Init_info">
 		<div class="shortcuts">
-			<div class="row"><span class="keys">Ctrl + O</span><span class="desc">打开书籍</span></div>
-			<div class="row"><span class="keys">Ctrl + X</span><span class="desc">关闭当前</span></div>
-			<div class="row"><span class="keys">← / ↑</span><span class="desc">上一页</span></div>
-			<div class="row"><span class="keys">→ / ↓</span><span class="desc">下一页</span></div>
+			<div class="row"><span class="keys">Ctrl + O</span><span class="desc">{{ $t('shortcutsWelcome.openBook') }}</span></div>
+			<div class="row"><span class="keys">Ctrl + X</span><span class="desc">{{ $t('shortcutsWelcome.closeBook') }}</span></div>
+			<div class="row"><span class="keys">← / ↑</span><span class="desc">{{ $t('shortcutsWelcome.prevPage') }}</span></div>
+			<div class="row"><span class="keys">→ / ↓</span><span class="desc">{{ $t('shortcutsWelcome.nextPage') }}</span></div>
 		</div>
 	</div>
 </template>
