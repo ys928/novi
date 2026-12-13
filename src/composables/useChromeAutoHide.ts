@@ -14,6 +14,8 @@ import { platform_features } from '../platform/features';
 const TOP_ZONE_PX = 56;
 /** 底部唤出热区高度（px，覆盖 ReaderControls 自身高度） */
 const BOTTOM_ZONE_PX = 64;
+/** 移动底栏占位（唤出 ReaderControls 时避开 BottomNav） */
+const MOBILE_BOTTOM_NAV_PX = 58;
 /** 显示后无后续移入动作的隐藏延时（ms） */
 const HIDE_DELAY_MS = 2400;
 
@@ -44,12 +46,33 @@ export function useChromeAutoHide() {
 	const layout_store = useLayoutStore();
 	const novel_store = useNovelStore();
 
-	// 自动隐藏生效条件：专注模式，或（开启偏好且正在阅读）
-	const autohide_active = computed(
-		() =>
+	// 自动隐藏生效条件：
+	// - 桌面：专注模式，或（开启偏好且正在阅读）
+	// - 移动：打开书或专注模式（底栏仍常驻，顶栏与章节条可收起）
+	const autohide_active = computed(() => {
+		if (platform_features.touchChrome) {
+			return layout_store.focusMode || novel_store.isopen;
+		}
+		return (
 			platform_features.chromeAutohide &&
-			(layout_store.focusMode || (layout_store.chromeAutoHide && novel_store.isopen)),
-	);
+			(layout_store.focusMode || (layout_store.chromeAutoHide && novel_store.isopen))
+		);
+	});
+
+	function bottom_zone_y(): number {
+		const inset = platform_features.touchChrome ? MOBILE_BOTTOM_NAV_PX : 0;
+		return window.innerHeight - BOTTOM_ZONE_PX - inset;
+	}
+
+	function hit_chrome_zones(clientY: number) {
+		if (clientY <= TOP_ZONE_PX) {
+			chrome_top.value = true;
+			schedule_hide();
+		} else if (clientY >= bottom_zone_y()) {
+			chrome_bottom.value = true;
+			schedule_hide();
+		}
+	}
 
 	if (!installed) {
 		installed = true;
@@ -71,15 +94,20 @@ export function useChromeAutoHide() {
 		);
 
 		document.addEventListener('mousemove', (e: MouseEvent) => {
-			if (!autohide_active.value) return;
-			if (e.clientY <= TOP_ZONE_PX) {
-				chrome_top.value = true;
-				schedule_hide();
-			} else if (e.clientY >= window.innerHeight - BOTTOM_ZONE_PX) {
-				chrome_bottom.value = true;
-				schedule_hide();
-			}
+			if (!autohide_active.value || platform_features.touchChrome) return;
+			hit_chrome_zones(e.clientY);
 		});
+
+		document.addEventListener(
+			'touchstart',
+			(e: TouchEvent) => {
+				if (!autohide_active.value || !platform_features.touchChrome) return;
+				const y = e.touches[0]?.clientY;
+				if (y === undefined) return;
+				hit_chrome_zones(y);
+			},
+			{ passive: true },
+		);
 	}
 
 	return { chrome_top, chrome_bottom, autohide_active };

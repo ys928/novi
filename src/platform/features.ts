@@ -21,6 +21,8 @@ export const platform_features = {
 	fileDrop: !mobile,
 	/** 专注 / 阅读态下悬停热区唤出顶栏与底栏 */
 	chromeAutohide: !mobile,
+	/** 触控设备：阅读时顶/底轻触唤出 chrome（替代鼠标热区） */
+	touchChrome: mobile,
 	/** 左侧二级面板拖宽分割线 */
 	sidebarResize: !mobile,
 	/** 未保存偏好时左二级是否默认展开 */

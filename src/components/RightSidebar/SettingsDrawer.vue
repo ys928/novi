@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeMount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useAppShell } from '../../composables/useAppShell';
+import { platform_features } from '../../platform/features';
 import { useStyleStore, PAPER_KINDS, PaperKind, TextAlign } from '../../store/style';
 import { useLayoutStore } from '../../store/layout';
 import { useNovelStore } from '../../store/novel';
@@ -10,6 +12,7 @@ import { ElInputNumber, ElSelect, ElOption, ElSlider, ElSwitch, ElIcon, ElColorP
 import { Close } from '@element-plus/icons-vue';
 
 const { t } = useI18n();
+const { isMobile } = useAppShell();
 const style_store = useStyleStore();
 const layout_store = useLayoutStore();
 const novel_store = useNovelStore();
@@ -209,7 +212,13 @@ function close() {
 </script>
 
 <template>
-	<aside class="SettingsDrawer" v-show="layout_store.settingsOpen">
+	<div
+		v-if="isMobile && layout_store.settingsOpen"
+		class="settings-backdrop"
+		aria-hidden="true"
+		@click="close()"
+	/>
+	<aside class="SettingsDrawer" :class="{ 'is-mobile-sheet': isMobile }" v-show="layout_store.settingsOpen">
 		<div class="panel-head">
 			<span class="panel-title">{{ $t('readingSettings.title') }}</span>
 			<button class="close-btn" :title="$t('common.close')" @click="close">
@@ -339,7 +348,7 @@ function close() {
 				<div v-else class="hint">{{ $t('readingSettings.autoReadOffHint') }}</div>
 			</div>
 			<!-- P1-6：鼠标低干扰交互配置 -->
-			<div class="set_card">
+			<div v-if="platform_features.sidebarResize" class="set_card">
 				<div class="label auto-row">
 					<span>{{ $t('readingSettings.turnZone') }}</span>
 					<el-switch v-model="turn_zone_enabled" class="setting-switch" />
@@ -349,7 +358,7 @@ function close() {
 					<div class="hint">{{ $t('readingSettings.turnZoneHint', { width: turn_zone_width }) }}</div>
 				</template>
 			</div>
-			<div class="set_card">
+			<div v-if="platform_features.chromeAutohide" class="set_card">
 				<div class="label auto-row">
 					<span>{{ $t('readingSettings.chromeAutohide') }}</span>
 					<el-switch v-model="chrome_autohide" class="setting-switch" />
@@ -372,6 +381,14 @@ function close() {
 </template>
 
 <style scoped lang="scss">
+.settings-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: 39;
+	background: rgba(0, 0, 0, 0.35);
+	animation: fade-in 0.18s var(--ease);
+}
+
 .SettingsDrawer {
 	width: 300px;
 	flex-shrink: 0;
@@ -382,6 +399,38 @@ function close() {
 	background: var(--surface);
 	border-left: 1px solid var(--border-color);
 	animation: panel-enter-right 0.2s var(--ease);
+
+	&.is-mobile-sheet {
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		top: auto;
+		width: 100%;
+		min-width: 0;
+		max-height: min(88dvh, 640px);
+		height: auto;
+		z-index: 40;
+		border-left: none;
+		border-top: 1px solid var(--border-color);
+		border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+		box-shadow: var(--shadow-md);
+		animation: sheet-enter 0.24s var(--ease);
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+
+		.panel-head {
+			padding: 16px 16px 12px;
+
+			.panel-title {
+				font-size: 16px;
+			}
+
+			.close-btn {
+				width: var(--tap-min, 44px);
+				height: var(--tap-min, 44px);
+			}
+		}
+	}
 
 	.panel-head {
 		flex-shrink: 0;
@@ -525,6 +574,26 @@ function close() {
 			background: var(--hover-color);
 			color: var(--text-color);
 		}
+	}
+}
+
+@keyframes fade-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes sheet-enter {
+	from {
+		opacity: 0;
+		transform: translateY(100%);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
 	}
 }
 </style>
