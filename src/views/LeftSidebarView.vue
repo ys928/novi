@@ -118,7 +118,9 @@ watch(
 	() => novel_store.isopen,
 	(open) => {
 		if (open) {
-			layout_store.open_secondary('toc');
+			if (platform_features.autoOpenTocOnBookOpen) {
+				layout_store.open_secondary('toc');
+			}
 		} else if (layout_store.navTab === 'toc' || layout_store.navTab === 'find') {
 			layout_store.set_nav_tab('library');
 		}

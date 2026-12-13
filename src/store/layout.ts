@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, watch } from 'vue';
+import { platform_features } from '../platform/features';
 
 // 一级导航 tab：
 // - 常驻五项：library 书架 / discover 发现（占位）/ history 历史 / bookmark 书签 / settings 设置
@@ -67,7 +68,7 @@ export const useLayoutStore = defineStore('layout', () => {
 	const navTab = ref<NavTab>(load_nav_tab());
 
 	// 左侧二级内容区是否展开（可独立关闭，释放阅读宽度）
-	const secondaryOpen = ref(load_bool(KEY_SECONDARY_OPEN, true));
+	const secondaryOpen = ref(load_bool(KEY_SECONDARY_OPEN, platform_features.defaultSecondaryOpen));
 
 	// NavRail 折叠：只保留图标列
 	const navCollapsed = ref(load_bool(KEY_NAV_COLLAPSED, false));
