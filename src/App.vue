@@ -140,7 +140,7 @@ onBeforeMount(async () => {
 		setting.font_weight,
 		setting.font_family,
 		setting.line_height,
-		setting.reading_mode ?? 'paged',
+		setting.reading_mode ?? platform_features.defaultReadingMode,
 		setting.reading_width ?? 780,
 		setting.page_margin ?? 40,
 		setting.paper ?? 'default',
