@@ -21,6 +21,7 @@ import { useReaderStore } from './store/reader';
 import { useNovelStore } from './store/novel';
 import { useChromeAutoHide } from './composables/useChromeAutoHide';
 import { useHotkeys } from './composables/useHotkeys';
+import { install_mobile_back_stack } from './platform/backNavigation';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { platform_features } from './platform/features';
 
@@ -166,6 +167,10 @@ onMounted(() => {
 	// 旧版本地偏好可能存了「面板收起」，未开书时会露出已废弃的欢迎层
 	if (isMobile.value && !novel_store.isopen && !layout_store.secondaryOpen) {
 		layout_store.open_secondary('library');
+	}
+	// 安卓返回手势适配：返回 = 关闭最上层 UI 层（弹窗 > 阅读设置 > 全屏面板 > 阅读菜单 > 合书回书架）
+	if (isMobile.value) {
+		install_mobile_back_stack();
 	}
 });
 
