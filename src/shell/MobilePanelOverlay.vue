@@ -1,27 +1,33 @@
 <script setup lang="ts">
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useLayoutStore } from '../store/layout';
-import { Close } from '@element-plus/icons-vue';
-import { ElIcon } from 'element-plus';
+import { useMobileOverlayStore } from '../store/mobileOverlay';
 import NavPanelHost from './NavPanelHost.vue';
 import { mobile_panel_title_key } from './navModel';
 
 const { t } = useI18n();
 const layout_store = useLayoutStore();
+const overlay_store = useMobileOverlayStore();
 
-function close() {
-	layout_store.close_secondary();
-}
+const head_title = computed(() => {
+	if (overlay_store.customTitle) return overlay_store.customTitle;
+	return t(mobile_panel_title_key(layout_store.navTab));
+});
+
+watch(
+	() => layout_store.navTab,
+	() => overlay_store.set_custom_title(null),
+);
 </script>
 
 <template>
-	<div class="MobilePanelOverlay" role="dialog" :aria-label="t(mobile_panel_title_key(layout_store.navTab))">
+	<div class="MobilePanelOverlay" role="dialog" :aria-label="head_title">
 		<header class="overlay-head">
-			<h2 class="title">{{ t(mobile_panel_title_key(layout_store.navTab)) }}</h2>
-			<button type="button" class="close-btn" :title="$t('common.close')" @click="close">
-				<el-icon :size="20"><Close /></el-icon>
-			</button>
+			<h2 class="title">{{ head_title }}</h2>
+			<div id="mobile-overlay-toolbar-end" class="head-actions" />
 		</header>
+		<div id="mobile-overlay-toolbar-search" class="overlay-search" />
 		<div class="overlay-body">
 			<NavPanelHost :tab="layout_store.navTab" />
 		</div>
@@ -51,26 +57,34 @@ function close() {
 
 		.title {
 			margin: 0;
-			font-size: 16px;
-			font-weight: 500;
+			flex: 1;
+			min-width: 0;
+			font-size: 18px;
+			font-weight: 600;
 			color: var(--text-color);
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
 		}
 
-		.close-btn {
-			width: var(--tap-min, 44px);
-			height: var(--tap-min, 44px);
-			border: none;
-			border-radius: var(--radius-sm);
-			background: transparent;
-			color: var(--text-color1);
-			display: inline-flex;
+		.head-actions {
+			flex-shrink: 0;
+			display: flex;
 			align-items: center;
-			justify-content: center;
-			cursor: pointer;
+			gap: 2px;
+			min-height: var(--tap-min, 44px);
+		}
+	}
 
-			&:active {
-				background: var(--hover-color);
-			}
+	.overlay-search {
+		flex-shrink: 0;
+		&:empty {
+			display: none;
+		}
+		&:not(:empty) {
+			padding: 8px 12px;
+			border-bottom: 1px solid var(--border-subtle);
+			background: var(--base-bgc);
 		}
 	}
 
@@ -83,6 +97,10 @@ function close() {
 		:deep(.BookmarkSidebar) {
 			height: 100%;
 			min-height: 0;
+		}
+
+		:deep(.panel-shell > .panel-title) {
+			display: none;
 		}
 	}
 }

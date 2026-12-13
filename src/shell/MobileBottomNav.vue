@@ -82,7 +82,7 @@ function on_tab_click(item: TabItem) {
 </script>
 
 <template>
-	<nav class="MobileBottomNav" :aria-label="t('mobileNav.aria')">
+	<nav class="MobileBottomNav fill-width" :aria-label="t('mobileNav.aria')">
 		<button
 			v-for="item in tabs"
 			:key="item.id"
@@ -102,17 +102,21 @@ function on_tab_click(item: TabItem) {
 	flex-shrink: 0;
 	display: flex;
 	align-items: stretch;
-	gap: 2px;
-	overflow-x: auto;
-	-webkit-overflow-scrolling: touch;
-	padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px));
+	gap: 0;
+	padding: 2px 0 calc(2px + env(safe-area-inset-bottom, 0px));
 	border-top: 1px solid var(--border-color);
 	background: var(--base-bgc);
 
+	&.fill-width .tab {
+		flex: 1 1 0;
+		min-width: 0;
+		max-width: none;
+	}
+
 	.tab {
-		flex: 1 0 auto;
-		min-width: 56px;
-		max-width: 88px;
+		flex: 1 1 0;
+		min-width: 0;
+		max-width: none;
 		min-height: var(--bottom-nav-item-h, 52px);
 		padding: 4px 6px;
 		border: none;
