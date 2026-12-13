@@ -40,3 +40,12 @@
 
 - 左侧导航：书架、发现、历史、书签、设置
 - 常用快捷键（打开文件 / 文件夹、搜索、书签、目录、设置等），并可自定义
+
+## 开发
+
+克隆后执行一次 `bun run setup:hooks`（或 `pwsh scripts/setup-githooks.ps1`），启用仓库自带的 Git hooks：
+
+- **禁止在 `master` / `main` 上直接提交**（仅允许在功能分支上 commit，再通过 merge 合入主线）
+- **合入主线前**（`pre-merge-commit`）与 **推送到 GitHub 的 master/main 前**（`pre-push`）会本地跑与 [CI 的 test 任务](.github/workflows/ci.yml) 相同的检查（eslint、prettier、rustfmt、clippy、测试、前端构建）
+
+本地可手动执行：`bun run ci:local`。跳过检查（仅紧急情况）：`NOVI_SKIP_CI=1`。

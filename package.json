@@ -12,7 +12,9 @@
 		"lint": "eslint .",
 		"test": "vitest run",
 		"format": "prettier --write \"src/**/*.{vue,ts,tsx,js,css,scss}\" \"*.{html,ts,js,json,md}\" \".github/**/*.{yml,yaml}\"",
-		"format:check": "prettier --check \"src/**/*.{vue,ts,tsx,js,css,scss}\" \"*.{html,ts,js,json,md}\" \".github/**/*.{yml,yaml}\""
+		"format:check": "prettier --check \"src/**/*.{vue,ts,tsx,js,css,scss}\" \"*.{html,ts,js,json,md}\" \".github/**/*.{yml,yaml}\"",
+		"ci:local": "bash scripts/ci-local.sh",
+		"setup:hooks": "git config core.hooksPath .githooks"
 	},
 	"prettier": {
 		"useTabs": true,
