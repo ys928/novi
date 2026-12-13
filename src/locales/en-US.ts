@@ -18,6 +18,10 @@ export default {
 		pageUnit: 'pages',
 		progressSuffix: 'progress',
 	},
+	mobileNav: {
+		aria: 'Main navigation',
+		reader: 'Read',
+	},
 	nav: {
 		library: 'Library',
 		discover: 'Discover',
@@ -296,7 +300,7 @@ export default {
 		closeBook: 'Close book',
 		prevPage: 'Previous page',
 		nextPage: 'Next page',
-		mobileHint: 'Import TXT or EPUB from the shelf on the left, or tap below to pick a file.',
+		mobileHint: 'Open Shelf from the bottom bar to import TXT or EPUB, or tap below to pick a file.',
 		mobileOpen: 'Choose a book',
 	},
 	reader: {

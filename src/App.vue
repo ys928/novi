@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import TopBar from './components/TopBar.vue';
-import ReaderControls from './components/ReaderControls.vue';
 import BookmarkQuickAdd from './components/BookmarkQuickAdd.vue';
+import DesktopShell from './shell/DesktopShell.vue';
+import MobileShell from './shell/MobileShell.vue';
+import { useAppShell } from './composables/useAppShell';
 import FocusModeIndicator from './components/FocusModeIndicator.vue';
 import { computed, defineAsyncComponent, onBeforeMount, onMounted, onUnmounted, ref } from 'vue';
 import { ElConfigProvider } from 'element-plus';
@@ -41,6 +42,7 @@ const style_store = useStyleStore();
 const cursor_store = useCursorStore();
 const layout_store = useLayoutStore();
 const locale_store = useLocaleStore();
+const { isMobile } = useAppShell();
 const element_locale = computed(() => (locale_store.locale === 'zh-CN' ? zhCn : en));
 // P2-6：一键加书签对话框
 const bookmark_quick_add = ref<InstanceType<typeof BookmarkQuickAdd> | null>(null);
@@ -168,22 +170,20 @@ onUnmounted(() => {
 	<el-config-provider :locale="element_locale">
 	<div
 		class="MainWindow"
-		:class="{ 'mobile-shell': !platform_features.windowChrome }"
+		:class="{ 'mobile-shell': isMobile }"
+		:data-shell="isMobile ? 'mobile' : 'desktop'"
 		:style="{ cursor: cursor_store.style }"
 	>
-		<!-- P1-3：专注模式下 TopBar / 左侧导航随顶部热区悬停短暂显示 -->
-		<TopBar v-show="chrome_top" />
-		<div class="MainPanel">
-			<router-view name="LeftSidebar" v-slot="{ Component }">
-				<component :is="Component" v-show="chrome_top" />
-			</router-view>
-			<router-view v-slot="{ Component }">
-				<component :is="Component" />
-			</router-view>
-			<SettingsDrawer v-show="!layout_store.focusMode" />
-		</div>
-		<!-- 底部控制条随底部热区悬停显示 -->
-		<ReaderControls v-show="chrome_bottom" />
+		<DesktopShell v-if="!isMobile" :chrome-top="chrome_top" :chrome-bottom="chrome_bottom">
+			<template #drawer>
+				<SettingsDrawer v-show="!layout_store.focusMode" />
+			</template>
+		</DesktopShell>
+		<MobileShell v-else :chrome-top="chrome_top" :chrome-bottom="chrome_bottom">
+			<template #drawer>
+				<SettingsDrawer v-show="!layout_store.focusMode" />
+			</template>
+		</MobileShell>
 		<EncodingPicker />
 		<!-- P2-6：Ctrl+B 一键加书签 -->
 		<BookmarkQuickAdd ref="bookmark_quick_add" />
@@ -206,16 +206,11 @@ onUnmounted(() => {
 	&.mobile-shell {
 		height: 100dvh;
 		padding-top: env(safe-area-inset-top, 0px);
-		padding-bottom: env(safe-area-inset-bottom, 0px);
 		box-sizing: border-box;
-	}
 
-	.MainPanel {
-		flex: 1;
-		min-height: 0;
-		width: 100%;
-		display: flex;
-		background: var(--base-bgc1);
+		--titlebar-h: 44px;
+		--tap-min: 44px;
+		--bottom-nav-item-h: 52px;
 	}
 }
 </style>

@@ -1,12 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import HistoryPanel from '../components/LeftSidebar/HistoryPanel.vue';
-import DiscoverPanel from '../components/LeftSidebar/DiscoverPanel.vue';
-import AppSettingsPanel from '../components/LeftSidebar/AppSettingsPanel.vue';
-import Catalogue from '../components/LeftSidebar/Catalogue.vue';
-import BookmarkSidebar from '../components/LeftSidebar/BookmarkSidebar.vue';
-import FindPanel from '../components/LeftSidebar/FindPanel.vue';
+import NavPanelHost from '../shell/NavPanelHost.vue';
 import { useCursorStore } from '../store/cursor';
 import { useLayoutStore, NavTab } from '../store/layout';
 import { useNovelStore } from '../store/novel';
@@ -209,13 +204,7 @@ watch(
 			v-show="layout_store.secondaryOpen"
 			:style="{ width: layout_store.secondaryWidth + 'px' }"
 		>
-			<HistoryPanel v-if="layout_store.navTab === 'library'" variant="shelf" />
-			<DiscoverPanel v-else-if="layout_store.navTab === 'discover'" />
-			<HistoryPanel v-else-if="layout_store.navTab === 'history'" variant="history" />
-			<BookmarkSidebar v-else-if="layout_store.navTab === 'bookmark'" />
-			<AppSettingsPanel v-else-if="layout_store.navTab === 'settings'" />
-			<Catalogue v-else-if="layout_store.navTab === 'toc'" />
-			<FindPanel v-else-if="layout_store.navTab === 'find'" />
+			<NavPanelHost :tab="layout_store.navTab" />
 		</div>
 		<div
 			v-if="platform_features.sidebarResize"

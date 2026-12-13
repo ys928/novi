@@ -18,6 +18,10 @@ export default {
 		pageUnit: '页',
 		progressSuffix: '完成度',
 	},
+	mobileNav: {
+		aria: '主导航',
+		reader: '阅读',
+	},
 	nav: {
 		library: '书架',
 		discover: '发现',
@@ -294,7 +298,7 @@ export default {
 		closeBook: '关闭当前',
 		prevPage: '上一页',
 		nextPage: '下一页',
-		mobileHint: '从左侧书架导入 TXT / EPUB，或点击下方按钮选择文件。',
+		mobileHint: '点底部「书架」导入 TXT / EPUB，或点击下方按钮选择文件。',
 		mobileOpen: '选择书籍',
 	},
 	reader: {
