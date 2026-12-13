@@ -128,8 +128,9 @@ jobs:
           NDK_HOME: ${{ env.NDK_HOME }}
         with:
           releaseId: ${{ needs.create-release.outputs.release_id }}
-          mobile: android
-          tauriScript: bun run tauri
+          # tauri-action always appends `build`; use `bun run tauri android` → android build (not desktop Linux).
+          tauriScript: bun run tauri android
+          args: --ci --aab --target aarch64
 
   publish-release:
     permissions:
