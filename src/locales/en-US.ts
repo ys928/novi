@@ -81,6 +81,10 @@ export default {
 		maximize: 'Maximize',
 		bookTitleRecent: 'Show recently read',
 	},
+	readerChrome: {
+		aria: 'Reading menu',
+		back: 'Back to library',
+	},
 	readerControls: {
 		prevChapter: 'Previous chapter',
 		nextChapter: 'Next chapter',

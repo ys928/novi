@@ -3,10 +3,11 @@ import { useLayoutStore } from '../store/layout';
 import { useNovelStore } from '../store/novel';
 import { platform_features } from '../platform/features';
 
-// P1-3 / P1-6：chrome 悬停唤出与低干扰交互
+// P1-3 / P1-6：chrome 悬停唤出与低干扰交互（仅桌面）
 // - 专注模式：始终隐藏 TopBar / 左侧导航 / 底部控制条，顶 / 底热区悬停短暂唤出
 // - 阅读态自动隐藏（chromeAutoHide 偏好，默认关）：打开书后同样按热区唤出
 // - 非上述状态 chrome 常驻
+// 移动端不使用：阅读态书籍菜单由点击正文切换（store/reader），应用层 chrome 常驻 / 随阅读态隐藏
 // 热区监听挂在 document 上，只做「显隐」不拦截点击，与翻页热区（左右竖条）
 // 互不冲突：上下横条只影响 chrome 显隐，左右竖条只负责翻页。
 
@@ -14,8 +15,6 @@ import { platform_features } from '../platform/features';
 const TOP_ZONE_PX = 56;
 /** 底部唤出热区高度（px，覆盖 ReaderControls 自身高度） */
 const BOTTOM_ZONE_PX = 64;
-/** 移动底栏占位（唤出 ReaderControls 时避开 BottomNav） */
-const MOBILE_BOTTOM_NAV_PX = 58;
 /** 显示后无后续移入动作的隐藏延时（ms） */
 const HIDE_DELAY_MS = 2400;
 
@@ -46,13 +45,12 @@ export function useChromeAutoHide() {
 	const layout_store = useLayoutStore();
 	const novel_store = useNovelStore();
 
-	// 自动隐藏生效条件：
-	// - 桌面：专注模式，或（开启偏好且正在阅读）
-	// - 移动：打开书或专注模式（底栏仍常驻，顶栏与章节条可收起）
+	// 自动隐藏生效条件（仅桌面）：
+	// - 专注模式，或开启 chromeAutoHide 偏好且正在阅读
+	// - 移动端不走热区自动隐藏：阅读态 chrome 由点击正文显隐（reader store），
+	//   应用层 chrome（顶栏 / 底部 Tab）在阅读态由 MobileShell 直接隐藏、未读书时常驻
 	const autohide_active = computed(() => {
-		if (platform_features.touchChrome) {
-			return layout_store.focusMode || novel_store.isopen;
-		}
+		if (platform_features.touchChrome) return false;
 		return (
 			platform_features.chromeAutohide &&
 			(layout_store.focusMode || (layout_store.chromeAutoHide && novel_store.isopen))
@@ -60,8 +58,7 @@ export function useChromeAutoHide() {
 	});
 
 	function bottom_zone_y(): number {
-		const inset = platform_features.touchChrome ? MOBILE_BOTTOM_NAV_PX : 0;
-		return window.innerHeight - BOTTOM_ZONE_PX - inset;
+		return window.innerHeight - BOTTOM_ZONE_PX;
 	}
 
 	function hit_chrome_zones(clientY: number) {
@@ -94,20 +91,9 @@ export function useChromeAutoHide() {
 		);
 
 		document.addEventListener('mousemove', (e: MouseEvent) => {
-			if (!autohide_active.value || platform_features.touchChrome) return;
+			if (!autohide_active.value) return;
 			hit_chrome_zones(e.clientY);
 		});
-
-		document.addEventListener(
-			'touchstart',
-			(e: TouchEvent) => {
-				if (!autohide_active.value || !platform_features.touchChrome) return;
-				const y = e.touches[0]?.clientY;
-				if (y === undefined) return;
-				hit_chrome_zones(y);
-			},
-			{ passive: true },
-		);
 	}
 
 	return { chrome_top, chrome_bottom, autohide_active };

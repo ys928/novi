@@ -6,6 +6,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { useNovelStore } from '../store/novel';
 import { useCursorStore } from '../store/cursor';
 import { useLayoutStore } from '../store/layout';
+import { useReaderStore } from '../store/reader';
 import { Novel, LibraryRecord } from '../api/novel';
 import { Sunny, Moon, Reading, Setting } from '@element-plus/icons-vue';
 import { ElMessage, ElIcon, ElPopover } from 'element-plus';
@@ -21,6 +22,7 @@ const appWindow: WebviewWindow | null = (() => {
 const novel_store = useNovelStore();
 const cursor_store = useCursorStore();
 const layout_store = useLayoutStore();
+const reader_store = useReaderStore();
 const style_mode = ref(false);
 
 // 最近阅读列表（点击书名弹出）
@@ -172,9 +174,9 @@ function toggle_theme() {
 		<div class="app_opt">
 			<button
 				class="opt-icon-btn"
-				:class="{ active: layout_store.settingsOpen }"
+				:class="{ active: reader_store.settingsOpen }"
 				:title="$t('topBar.readingSettings')"
-				@click="layout_store.toggle_settings()"
+				@click="reader_store.toggle_settings()"
 			>
 				<el-icon size="16"><Setting /></el-icon>
 			</button>

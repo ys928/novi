@@ -10,6 +10,7 @@ import { useShowStore } from '../store/show';
 import { useStyleStore } from '../store/style';
 import { useCursorStore } from '../store/cursor';
 import { useNovelStore } from '../store/novel';
+import { useReaderStore } from '../store/reader';
 import { Novel } from '../api/novel';
 import { resolve_books_for_open } from '../composables/useBookImport';
 import { useHotkeys } from '../composables/useHotkeys';
@@ -23,6 +24,7 @@ const show_store = useShowStore();
 const cursor_store = useCursorStore();
 const novel_store = useNovelStore();
 const style_store = useStyleStore();
+const reader_store = useReaderStore();
 const div_center_panel = ref();
 
 let unlisten_drag_drop: (() => void) | null = null;
@@ -107,6 +109,7 @@ async function fun_open_book(path: string) {
 }
 
 // M5 沉浸式：单击阅读区切换顶栏 / 侧栏 / 状态栏；Esc 退出
+// 移动端无专注模式切换：单击正文切换书籍级顶栏 / 底部菜单（reader store）
 // 忽略交互元素（翻页热区 / 右键菜单 / 输入控件）与文本选择时的点击
 function on_center_click(e: MouseEvent) {
 	const target = e.target instanceof HTMLElement ? e.target : null;
@@ -119,7 +122,11 @@ function on_center_click(e: MouseEvent) {
 		return;
 	}
 	if (window.getSelection()?.toString()) return;
-	show_store.toggle_immersive();
+	if (platform_features.touchChrome) {
+		reader_store.toggle_chrome();
+	} else {
+		show_store.toggle_immersive();
+	}
 }
 
 onMounted(async () => {

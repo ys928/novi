@@ -5,6 +5,7 @@ import { useAppShell } from '../../composables/useAppShell';
 import { platform_features } from '../../platform/features';
 import { useStyleStore, PAPER_KINDS, PaperKind, TextAlign } from '../../store/style';
 import { useLayoutStore } from '../../store/layout';
+import { useReaderStore } from '../../store/reader';
 import { useNovelStore } from '../../store/novel';
 import { useAutoReadStore } from '../../store/autoread';
 import { Novel } from '../../api/novel';
@@ -15,6 +16,7 @@ const { t } = useI18n();
 const { isMobile } = useAppShell();
 const style_store = useStyleStore();
 const layout_store = useLayoutStore();
+const reader_store = useReaderStore();
 const novel_store = useNovelStore();
 
 const fonts = [
@@ -207,18 +209,18 @@ onBeforeMount(() => {
 });
 
 function close() {
-	layout_store.set_settings_open(false);
+	reader_store.set_settings_open(false);
 }
 </script>
 
 <template>
 	<div
-		v-if="isMobile && layout_store.settingsOpen"
+		v-if="isMobile && reader_store.settingsOpen"
 		class="settings-backdrop"
 		aria-hidden="true"
 		@click="close()"
 	/>
-	<aside class="SettingsDrawer" :class="{ 'is-mobile-sheet': isMobile }" v-show="layout_store.settingsOpen">
+	<aside class="SettingsDrawer" :class="{ 'is-mobile-sheet': isMobile }" v-show="reader_store.settingsOpen">
 		<div class="panel-head">
 			<span class="panel-title">{{ $t('readingSettings.title') }}</span>
 			<button class="close-btn" :title="$t('common.close')" @click="close">

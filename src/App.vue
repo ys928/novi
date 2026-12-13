@@ -17,6 +17,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { useStyleStore } from './store/style';
 import { useCursorStore } from './store/cursor';
 import { useLayoutStore } from './store/layout';
+import { useReaderStore } from './store/reader';
 import { useNovelStore } from './store/novel';
 import { useChromeAutoHide } from './composables/useChromeAutoHide';
 import { useHotkeys } from './composables/useHotkeys';
@@ -42,6 +43,7 @@ type app_style = {
 const style_store = useStyleStore();
 const cursor_store = useCursorStore();
 const layout_store = useLayoutStore();
+const reader_store = useReaderStore();
 const novel_store = useNovelStore();
 const locale_store = useLocaleStore();
 const { isMobile } = useAppShell();
@@ -97,7 +99,7 @@ register({
 	id: 'global.settings',
 	keys: 'Ctrl+,',
 	combo: { key: ',', ctrl: true },
-	handler: () => layout_store.toggle_settings(),
+	handler: () => reader_store.toggle_settings(),
 });
 
 register({
@@ -111,14 +113,14 @@ register({
 	});
 }
 
-// Esc：先关右侧抽屉，再退专注（移动外接键盘仍可用）
+// Esc：先关阅读设置抽屉，再退专注（桌面）；移动端阅读态 chrome 由点击正文切换，不依赖 Esc
 register({
 	id: 'global.escape',
 	keys: 'Esc',
 	combo: { key: 'Escape' },
 	handler: () => {
-		if (layout_store.settingsOpen) {
-			layout_store.set_settings_open(false);
+		if (reader_store.settingsOpen) {
+			reader_store.set_settings_open(false);
 			return;
 		}
 		if (layout_store.focusMode) {
@@ -185,7 +187,7 @@ onUnmounted(() => {
 				<SettingsDrawer v-show="!layout_store.focusMode" />
 			</template>
 		</DesktopShell>
-		<MobileShell v-else :chrome-top="chrome_top" :chrome-bottom="chrome_bottom">
+		<MobileShell v-else :chrome-top="chrome_top">
 			<template #drawer>
 				<SettingsDrawer v-show="!layout_store.focusMode" />
 			</template>

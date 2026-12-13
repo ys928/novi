@@ -6,7 +6,7 @@
 import Toolbox from './Toolbox.vue';
 import { close_secondary_if_overlay } from '../../composables/useOverlayNavigation';
 import { platform_features } from '../../platform/features';
-import { useLayoutStore } from '../../store/layout';
+import { useReaderStore } from '../../store/reader';
 import { useNovelStore } from '../../store/novel';
 import { useStatsStore } from '../../store/stats';
 import {
@@ -19,7 +19,7 @@ import {
 import { computed, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElIcon, ElMessage, ElSelect, ElOption, ElScrollbar } from 'element-plus';
-import { Setting, Warning, Timer, Reading, ArrowRight } from '@element-plus/icons-vue';
+import { Setting, Warning, Timer, Reading } from '@element-plus/icons-vue';
 import { useAppShell } from '../../composables/useAppShell';
 import { resolveHotkeyLabel } from '../../i18n';
 import { useLocaleStore } from '../../store/locale';
@@ -27,7 +27,7 @@ import type { AppLocale } from '../../i18n';
 
 const { t } = useI18n();
 const { isMobile } = useAppShell();
-const layout_store = useLayoutStore();
+const reader_store = useReaderStore();
 const locale_store = useLocaleStore();
 const novel_store = useNovelStore();
 // P2-8：阅读统计（今日时长 / 累计时长 / 当前书完成度）
@@ -137,22 +137,6 @@ onUnmounted(stop_capture);
 						</div>
 					</div>
 
-					<div class="mobile-section-label">{{ $t('appSettings.typography') }}</div>
-					<div class="mobile-group">
-						<button
-							type="button"
-							class="mobile-row mobile-row--btn"
-							@click="
-								layout_store.set_settings_open(true);
-								close_secondary_if_overlay();
-							"
-						>
-							<el-icon :size="18" class="row-icon"><Setting /></el-icon>
-							<span class="row-label">{{ $t('appSettings.openReadingDrawer') }}</span>
-							<el-icon :size="14" class="row-chevron"><ArrowRight /></el-icon>
-						</button>
-					</div>
-
 					<div class="mobile-section-label">{{ $t('appSettings.language') }}</div>
 					<div class="mobile-group">
 						<div class="mobile-row mobile-row--field">
@@ -203,7 +187,7 @@ onUnmounted(stop_capture);
 			<button
 				class="entry-btn"
 				@click="
-					layout_store.set_settings_open(true);
+					reader_store.set_settings_open(true);
 					close_secondary_if_overlay();
 				"
 			>

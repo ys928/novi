@@ -81,6 +81,10 @@ export default {
 		maximize: '最大化',
 		bookTitleRecent: '点击查看最近阅读',
 	},
+	readerChrome: {
+		aria: '阅读菜单',
+		back: '返回书架',
+	},
 	readerControls: {
 		prevChapter: '上一章',
 		nextChapter: '下一章',

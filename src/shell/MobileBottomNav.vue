@@ -11,10 +11,12 @@ import {
 	Search,
 } from '@element-plus/icons-vue';
 import { useLayoutStore, type NavTab } from '../store/layout';
+import { useReaderStore } from '../store/reader';
 import { MOBILE_TABS_IDLE } from './navModel';
 
 const { t } = useI18n();
 const layout_store = useLayoutStore();
+const reader_store = useReaderStore();
 
 type TabItem = {
 	id: NavTab;
@@ -48,7 +50,7 @@ function is_active(item: TabItem): boolean {
 }
 
 function on_tab_click(item: TabItem) {
-	layout_store.set_settings_open(false);
+	reader_store.set_settings_open(false);
 	const tab = item.id;
 	// 移动端：已展开的 Tab 再点不收起（避免误触露出底层欢迎页）
 	if (layout_store.navTab === tab && layout_store.secondaryOpen) {

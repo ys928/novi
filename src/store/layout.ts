@@ -60,8 +60,9 @@ function load_number(key: string, fallback: number): number {
 	return fallback;
 }
 
-// P0-1：应用工作状态与布局骨架状态显式建模
-// - TopBar + (NavRail + SecondaryPane) + Reader + SettingsDrawer 的显隐 / 宽度都从这里取
+// P0-1：应用壳（整体）工作状态与布局骨架状态显式建模
+// - 这里只管「应用层」：TopBar + (NavRail + SecondaryPane) + 底部 Tab 的显隐 / 宽度
+// - 书籍本身（阅读态）的 UI 状态在 store/reader：阅读页顶栏 / 底部菜单、阅读设置抽屉
 // - 布局偏好（navTab / navCollapsed / secondaryOpen）本地持久化，刷新后恢复
 export const useLayoutStore = defineStore('layout', () => {
 	// 当前一级导航（含阅读态附加面板 toc / find）
@@ -73,10 +74,10 @@ export const useLayoutStore = defineStore('layout', () => {
 	// NavRail 折叠：只保留图标列
 	const navCollapsed = ref(load_bool(KEY_NAV_COLLAPSED, false));
 
-	// 右侧阅读设置抽屉（P0-4 落地 UI，同一时间最多一个右抽屉）
-	const settingsOpen = ref(false);
+	// 右侧阅读设置抽屉状态已迁移到 store/reader（书籍级状态，与应用壳分离）
 
 	// 专注阅读模式：隐藏 TopBar / 左侧导航 / 底部控制条（原 show.immersive 语义）
+	// 仅桌面端使用；移动端打开书即全屏阅读，无专注模式切换
 	const focusMode = ref(false);
 
 	// 左侧二级面板宽度（px，拖拽分隔线调整）
@@ -125,14 +126,6 @@ export const useLayoutStore = defineStore('layout', () => {
 		navCollapsed.value = !navCollapsed.value;
 	}
 
-	function set_settings_open(open: boolean) {
-		settingsOpen.value = open;
-	}
-
-	function toggle_settings() {
-		settingsOpen.value = !settingsOpen.value;
-	}
-
 	function set_focus_mode(on: boolean) {
 		focusMode.value = on;
 	}
@@ -145,7 +138,6 @@ export const useLayoutStore = defineStore('layout', () => {
 		navTab,
 		secondaryOpen,
 		navCollapsed,
-		settingsOpen,
 		focusMode,
 		secondaryWidth,
 		turnZoneEnabled,
@@ -156,8 +148,6 @@ export const useLayoutStore = defineStore('layout', () => {
 		close_secondary,
 		toggle_secondary,
 		toggle_nav_collapsed,
-		set_settings_open,
-		toggle_settings,
 		set_focus_mode,
 		toggle_focus_mode,
 	};
