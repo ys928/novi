@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Run local CI before pushing updates to master/main on the remote.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PROTECTED_REMOTE_RE='refs/heads/(master|main)$'
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+	[[ -z "$remote_ref" ]] && continue
+	if [[ "$remote_ref" =~ $PROTECTED_REMOTE_RE ]]; then
+		if [[ "$local_sha" = "0000000000000000000000000000000000000000" ]]; then
+			continue
+		fi
+		echo "Running local CI before push to $remote_ref..."
+		bash "$ROOT/scripts/ci-local.sh"
+	fi
+done
+
+exit 0

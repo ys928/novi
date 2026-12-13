@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Run local CI before creating a merge commit on master/main.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PROTECTED_RE='^(master|main)$'
+
+branch="$(git symbolic-ref --quiet HEAD 2>/dev/null || true)"
+branch="${branch#refs/heads/}"
+
+if [[ -z "$branch" ]] || [[ ! "$branch" =~ $PROTECTED_RE ]]; then
+	exit 0
+fi
+
+echo "Running local CI before merging into '$branch'..."
+exec bash "$ROOT/scripts/ci-local.sh"
