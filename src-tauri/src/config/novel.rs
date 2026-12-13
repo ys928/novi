@@ -7,6 +7,9 @@ use percent_encoding::percent_decode_str;
 use tauri::{AppHandle, Runtime};
 
 #[cfg(any(target_os = "android", target_os = "ios"))]
+use tauri::Manager;
+
+#[cfg(any(target_os = "android", target_os = "ios"))]
 use std::str::FromStr;
 #[cfg(any(target_os = "android", target_os = "ios"))]
 use tauri_plugin_fs::{FilePath, FsExt, OpenOptions};
@@ -198,7 +201,7 @@ fn is_content_uri(path: &str) -> bool {
     path.starts_with("content://")
 }
 
-/// 从普通路径或 Android content URI 中取文件名（用于扩展名判断与显示名）
+/// 从普通路径或 Android content URI 中取文件名（用于扩展名判断；显示名优先用 [`import_source_file_name`]）
 fn import_path_file_hint(path_str: &str) -> String {
     if is_content_uri(path_str) {
         if let Ok(url) = url::Url::parse(path_str) {
@@ -211,6 +214,31 @@ fn import_path_file_hint(path_str: &str) -> String {
         .file_name()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_default()
+}
+
+/// 导入来源的文件名（含扩展名）；Android `content://` 走系统 DISPLAY_NAME，避免 `document:1000` 这类段名
+fn import_source_file_name<R: Runtime>(app: Option<&AppHandle<R>>, path_str: &str) -> String {
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    if is_content_uri(path_str) {
+        if let Some(app) = app {
+            if let Some(name) = app.path().file_name(path_str) {
+                if !name.is_empty() {
+                    return name;
+                }
+            }
+        }
+    }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    let _ = app;
+    import_path_file_hint(path_str)
+}
+
+fn book_title_from_file_name(file_name: &str) -> String {
+    Path::new(file_name)
+        .file_stem()
+        .map(|s| s.to_string_lossy().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "未命名".to_string())
 }
 
 /// 是否为可导入的书籍来源（含 Android 文档选择器返回的 content URI）
@@ -314,7 +342,7 @@ fn copy_mobile_import_to_library<R: Runtime>(app: &AppHandle<R>, src: &str) -> R
     use std::io::{Read, Write};
 
     let lib = library_dir();
-    let hint = import_path_file_hint(src);
+    let hint = import_source_file_name(Some(app), src);
     let stem = Path::new(&hint)
         .file_stem()
         .and_then(|s| s.to_str())
@@ -392,17 +420,17 @@ pub struct AddBookFilesResult {
     pub resolved_paths: Vec<String>,
 }
 
-fn push_new_book_record(cfg: &mut super::AppConfigInfo, path: &str) {
+fn push_new_book_record(cfg: &mut super::AppConfigInfo, path: &str, title: Option<&str>) {
     if !is_book_file(path) {
         return;
     }
     if cfg.record.iter().any(|r| r.path == path) {
         return;
     }
-    let name = Path::new(path)
-        .file_stem()
-        .map(|s| s.to_string_lossy().to_string())
-        .unwrap_or_else(|| "未命名".to_string());
+    let name = title
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| book_title_from_file_name(&Path::new(path).to_string_lossy()));
     cfg.record.push(NovelInfo {
         book_id: uuid::Uuid::new_v4().to_string(),
         path: path.to_string(),
@@ -438,9 +466,10 @@ pub fn add_nov_book_files<R: Runtime>(
     let mut resolved_paths = Vec::with_capacity(paths.len());
     let records = with_config(|cfg| {
         for path in paths {
+            let title = book_title_from_file_name(&import_source_file_name(app, path));
             match resolve_import_path(path, app) {
                 Ok(stored) => {
-                    push_new_book_record(cfg, &stored);
+                    push_new_book_record(cfg, &stored, Some(&title));
                     resolved_paths.push(stored);
                 }
                 Err(e) => log::warn!("跳过导入 {path}: {e}"),
@@ -851,6 +880,16 @@ mod tests {
         let uri = "content://com.example.provider/document/novel.txt";
         assert_eq!(import_path_file_hint(uri), "novel.txt");
         assert!(is_importable_book_source(uri));
+    }
+
+    #[test]
+    fn android_document_uri_hint_is_not_display_name() {
+        let uri = "content://com.android.providers.media.documents/document/document:1000";
+        assert_eq!(import_path_file_hint(uri), "document:1000");
+        assert_eq!(
+            book_title_from_file_name("我的小说.txt"),
+            "我的小说"
+        );
     }
 
     #[test]

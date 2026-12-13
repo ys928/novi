@@ -9,38 +9,21 @@ import {
 	Setting,
 	Tickets,
 	Search,
-	Notebook,
 } from '@element-plus/icons-vue';
 import { useLayoutStore, type NavTab } from '../store/layout';
-import { useNovelStore } from '../store/novel';
-import { MOBILE_TABS_IDLE, MOBILE_TABS_READING_EXTRA } from './navModel';
+import { MOBILE_TABS_IDLE } from './navModel';
 
 const { t } = useI18n();
 const layout_store = useLayoutStore();
-const novel_store = useNovelStore();
 
 type TabItem = {
-	id: NavTab | 'reader';
+	id: NavTab;
 	labelKey: string;
 	icon: typeof Reading;
 };
 
-const tabs = computed<TabItem[]>(() => {
-	if (!novel_store.isopen) {
-		return MOBILE_TABS_IDLE.map((id) => item_for(id));
-	}
-	const reading: TabItem = { id: 'reader', labelKey: 'mobileNav.reader', icon: Notebook };
-	const extras = MOBILE_TABS_READING_EXTRA.map((id) => item_for(id));
-	// 阅读态：书架/历史/书签仍可进，中间插入「阅读」与目录/搜索
-	return [
-		item_for('library'),
-		item_for('history'),
-		...extras,
-		reading,
-		item_for('bookmark'),
-		item_for('settings'),
-	];
-});
+// 移动端底栏固定四项：目录 / 正文搜索等阅读态面板走顶栏或阅读区入口，不堆在底栏
+const tabs = computed<TabItem[]>(() => MOBILE_TABS_IDLE.map((id) => item_for(id)));
 
 function item_for(tab: NavTab): TabItem {
 	const icons: Record<NavTab, typeof Reading> = {
@@ -61,19 +44,12 @@ function nav_label_key(tab: NavTab): string {
 }
 
 function is_active(item: TabItem): boolean {
-	if (item.id === 'reader') {
-		return novel_store.isopen && !layout_store.secondaryOpen;
-	}
 	return layout_store.secondaryOpen && layout_store.navTab === item.id;
 }
 
 function on_tab_click(item: TabItem) {
 	layout_store.set_settings_open(false);
-	if (item.id === 'reader') {
-		layout_store.close_secondary();
-		return;
-	}
-	const tab = item.id as NavTab;
+	const tab = item.id;
 	// 移动端：已展开的 Tab 再点不收起（避免误触露出底层欢迎页）
 	if (layout_store.navTab === tab && layout_store.secondaryOpen) {
 		return;
