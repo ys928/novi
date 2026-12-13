@@ -73,6 +73,18 @@ pub(crate) fn clear_opened_book() {
     *OPENED_BOOK.lock().unwrap() = None;
 }
 
+/// 前端打开书籍前的存在性检查。
+/// 原先走 fs 插件的 `exists`，为此给了 WebView 全盘 `fs:scope`；
+/// 改由后端判定后，前端不再需要 fs 插件权限。
+#[tauri::command(async)]
+pub fn fs_path_exists(path: &str) -> bool {
+    // Android content:// 由后续打开命令自行校验，这里视为可能存在
+    if path.starts_with("content://") {
+        return true;
+    }
+    std::path::Path::new(path).exists()
+}
+
 /// 打开文本格式小说内容
 #[tauri::command(async)]
 pub fn novel_open_txt(filepath: &str, encoding: Option<String>) -> Result<OpenTxtResult, String> {

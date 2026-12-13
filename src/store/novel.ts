@@ -8,7 +8,6 @@ import { useStyleStore } from './style';
 import { ElMessage } from 'element-plus';
 import * as dialog from '../platform/dialog';
 import { i18n } from '../i18n';
-import * as fs from '../platform/fs';
 import { spine_idx_from_cfi } from '../reader/cfi';
 
 type Chapter = {
@@ -182,7 +181,7 @@ export const useNovelStore = defineStore('novel', () => {
 
 	// 打开小说
 	async function open(filepath: string, forced_encoding?: string) {
-		const b = await fs.exists(filepath);
+		const b = await Novel.path_exists(filepath);
 		if (!b) {
 			await dialog.message('文件不存在！可在「历史记录」中右键该书重新定位路径。', {
 				title: '打开失败',

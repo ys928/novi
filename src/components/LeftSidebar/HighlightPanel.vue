@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
-import { writeTextFile } from '../../platform/fs';
+import { writeTextFile } from '@tauri-apps/plugin-fs';
 import * as dialog from '../../platform/dialog';
 import { useNovelStore } from '../../store/novel';
 import { close_secondary_if_overlay } from '../../composables/useOverlayNavigation';

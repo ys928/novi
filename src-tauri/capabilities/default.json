@@ -7,17 +7,11 @@
     "core:default",
     "opener:default",
     "dialog:default",
-    "fs:default",
     "clipboard-manager:default",
     "shell:default",
     {
-      "identifier": "fs:scope",
-      "allow": [
-        { "path": "$APPDATA/**" },
-        { "path": "$DOCUMENT/**" },
-        { "path": "$RESOURCE/**" },
-        { "path": "**" }
-      ]
+      "identifier": "fs:allow-write-text-file",
+      "allow": [{ "path": "**" }]
     }
   ]
 }

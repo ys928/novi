@@ -16,7 +16,6 @@ import { resolve_books_for_open } from '../composables/useBookImport';
 import { useHotkeys } from '../composables/useHotkeys';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import * as dialog from '../platform/dialog';
-import * as fs from '../platform/fs';
 import { platform_features } from '../platform/features';
 
 const { t } = useI18n();
@@ -95,7 +94,7 @@ async function close_book_confirm() {
 }
 
 async function fun_open_book(path: string) {
-	const b = await fs.exists(path);
+	const b = await Novel.path_exists(path);
 	if (!b) {
 		await dialog.message(t('book.fileNotFound'), { title: t('book.openFailed'), kind: 'warning' });
 		return;

@@ -67,6 +67,7 @@ pub fn run() {
             config::style::cfg_nov_get_style_override,
             config::style::cfg_nov_set_style_override,
             novel::novel_open_txt,
+            novel::fs_path_exists,
             novel::novel_preview_encodings,
             novel::novel_get_chapter,
             novel::novel_get_meta,

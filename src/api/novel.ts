@@ -170,6 +170,11 @@ export class Novel {
 		});
 	}
 
+	/// 打开前的存在性检查（后端判定，替代 fs 插件全盘 scope）
+	static async path_exists(filepath: string): Promise<boolean> {
+		return await invoke<boolean>('fs_path_exists', { path: filepath });
+	}
+
 	static async preview_encodings(filepath: string): Promise<EncodingPreview[]> {
 		return await invoke<EncodingPreview[]>('novel_preview_encodings', { filepath });
 	}

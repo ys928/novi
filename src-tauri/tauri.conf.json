@@ -36,12 +36,7 @@
             "core:window:allow-close",
             "core:window:allow-toggle-maximize",
             "core:window:allow-minimize",
-            "fs:allow-app-meta",
-            "dialog:default",
-            {
-              "identifier": "fs:scope",
-              "allow": [{ "path": "**" }]
-            }
+            "dialog:default"
           ],
           "platforms": ["windows", "linux", "macOS", "android", "iOS"]
         }
