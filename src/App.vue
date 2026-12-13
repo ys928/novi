@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import TopBar from './components/TopBar.vue';
 import ReaderControls from './components/ReaderControls.vue';
-import EncodingPicker from './components/EncodingPicker.vue';
-import SettingsDrawer from './components/RightSidebar/SettingsDrawer.vue';
 import BookmarkQuickAdd from './components/BookmarkQuickAdd.vue';
-import BookImportFlow from './components/import/BookImportFlow.vue';
 import FocusModeIndicator from './components/FocusModeIndicator.vue';
-import { onBeforeMount, onMounted, onUnmounted, ref } from 'vue';
+import { defineAsyncComponent, onBeforeMount, onMounted, onUnmounted, ref } from 'vue';
+
+const EncodingPicker = defineAsyncComponent(() => import('./components/EncodingPicker.vue'));
+const SettingsDrawer = defineAsyncComponent(() => import('./components/RightSidebar/SettingsDrawer.vue'));
+const BookImportFlow = defineAsyncComponent(() => import('./components/import/BookImportFlow.vue'));
 import { invoke } from '@tauri-apps/api/core';
 import { useStyleStore } from './store/style';
 import { useCursorStore } from './store/cursor';

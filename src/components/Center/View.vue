@@ -1179,12 +1179,12 @@ async function onPositiveClick() {
 			background: var(--selected-color);
 			line-height: normal;
 		}
+	}
 
-		:deep(.xy-highlight) {
-			background: color-mix(in srgb, var(--accent) 35%, transparent);
-			border-radius: 2px;
-			padding: 0 1px;
-		}
+	:deep(.line .xy-highlight) {
+		background: color-mix(in srgb, var(--accent) 35%, transparent);
+		border-radius: 2px;
+		padding: 0 1px;
 	}
 }
 
