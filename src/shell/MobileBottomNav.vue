@@ -74,8 +74,8 @@ function on_tab_click(item: TabItem) {
 		return;
 	}
 	const tab = item.id as NavTab;
+	// 移动端：已展开的 Tab 再点不收起（避免误触露出底层欢迎页）
 	if (layout_store.navTab === tab && layout_store.secondaryOpen) {
-		layout_store.close_secondary();
 		return;
 	}
 	layout_store.set_nav_tab(tab);
