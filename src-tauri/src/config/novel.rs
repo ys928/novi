@@ -353,7 +353,10 @@ fn library_dir() -> PathBuf {
 }
 
 #[cfg(any(target_os = "android", target_os = "ios"))]
-fn copy_mobile_import_to_library<R: Runtime>(app: &AppHandle<R>, src: &str) -> Result<String, String> {
+fn copy_mobile_import_to_library<R: Runtime>(
+    app: &AppHandle<R>,
+    src: &str,
+) -> Result<String, String> {
     use std::io::{Read, Write};
 
     let lib = library_dir();
@@ -381,8 +384,7 @@ fn copy_mobile_import_to_library<R: Runtime>(app: &AppHandle<R>, src: &str) -> R
 
     let dest_name = format!("{stem}_{}.{}", uuid::Uuid::new_v4(), ext);
     let dest = lib.join(&dest_name);
-    let mut dest_file =
-        std::fs::File::create(&dest).map_err(|e| format!("复制到书库失败：{e}"))?;
+    let mut dest_file = std::fs::File::create(&dest).map_err(|e| format!("复制到书库失败：{e}"))?;
     if n > 0 {
         dest_file
             .write_all(&magic[..n])
@@ -393,7 +395,10 @@ fn copy_mobile_import_to_library<R: Runtime>(app: &AppHandle<R>, src: &str) -> R
 }
 
 /// 移动端把用户选取的书复制到应用私有书库，桌面端直接使用原路径。
-fn resolve_import_path<R: Runtime>(src: &str, app: Option<&AppHandle<R>>) -> Result<String, String> {
+fn resolve_import_path<R: Runtime>(
+    src: &str,
+    app: Option<&AppHandle<R>>,
+) -> Result<String, String> {
     let src_path = Path::new(src);
     #[cfg(any(target_os = "android", target_os = "ios"))]
     {
@@ -856,7 +861,7 @@ mod tests {
         }"#;
         let info: NovelInfo = serde_json::from_str(json).expect("parse legacy record");
         assert_eq!(info.progress_pct, None);
-        assert_eq!(info.path_missing, false);
+        assert!(!info.path_missing);
     }
 
     #[test]
@@ -887,10 +892,7 @@ mod tests {
     fn android_document_uri_hint_is_not_display_name() {
         let uri = "content://com.android.providers.media.documents/document/document:1000";
         assert_eq!(import_path_file_hint(uri), "document:1000");
-        assert_eq!(
-            book_title_from_file_name("我的小说.txt"),
-            "我的小说"
-        );
+        assert_eq!(book_title_from_file_name("我的小说.txt"), "我的小说");
     }
 
     #[test]
@@ -904,7 +906,7 @@ mod tests {
         std::fs::write(sub.join("inner.epub"), b"x").unwrap();
 
         let root = path_to_string(&base);
-        let from_parent = collect_book_paths(&[root.clone()]);
+        let from_parent = collect_book_paths(std::slice::from_ref(&root));
         assert_eq!(from_parent.len(), 1);
         assert!(from_parent[0].ends_with("root.txt"));
 

@@ -388,12 +388,7 @@ fn is_title(line: &str) -> bool {
         v
     });
     let re_title = RE_TITLE.get().unwrap();
-    for r in re_title {
-        if r.is_match(line) {
-            return true;
-        }
-    }
-    return false;
+    re_title.iter().any(|r| r.is_match(line))
 }
 
 #[cfg(test)]

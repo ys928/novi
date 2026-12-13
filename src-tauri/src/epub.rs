@@ -461,6 +461,8 @@ fn sanitize_chapter(raw: &str, book_id: &str, doc_path: &Path) -> Result<String,
 mod tests {
     use super::*;
 
+    // 签名需匹配 flatten_toc / parse_nav_toc 的 `&dyn Fn(&PathBuf)` 参数类型
+    #[allow(clippy::ptr_arg)]
     fn map_ok(path: &PathBuf) -> Option<usize> {
         match path.to_string_lossy().as_ref() {
             "OEBPS/chap1.xhtml" => Some(0),
