@@ -38,9 +38,18 @@ import {
 	findEpubPageByTopCfi,
 	topAnchorFromPage,
 } from '../../reader/pageAnchor';
+import { blockUsesNativeIndent } from '../../reader/paragraphIndent';
 
 const chapter_hl = computed(() => chapterHighlights(novel_store.highlight, novel_store.cur_ch_idx));
 const line_starts = computed(() => lineCharStarts(novel_store.show_chapter.lines));
+
+function line_block_class(block: PageBlock): Record<string, boolean> {
+	const lines = novel_store.show_chapter.lines;
+	return {
+		continued: block.continued,
+		'native-indent': blockUsesNativeIndent(block, lines),
+	};
+}
 
 function render_line_block(block: PageBlock): string {
 	if (block.kind !== 'line') return block.text;
@@ -868,7 +877,7 @@ async function onPositiveClick() {
 								<div
 									v-else
 									class="line"
-									:class="{ continued: block.continued }"
+									:class="line_block_class(block)"
 									:data-line="block.lineIndex"
 									v-html="render_line_block(block)"
 								/>
@@ -906,7 +915,7 @@ async function onPositiveClick() {
 									<div
 										v-else
 										class="line"
-										:class="{ continued: block.continued }"
+										:class="line_block_class(block)"
 										:data-line="block.lineIndex"
 										v-html="render_line_block(block)"
 									/>
@@ -1169,8 +1178,12 @@ async function onPositiveClick() {
 		margin: var(--para-gap, 0.7em) 0;
 		text-indent: var(--para-indent, 2em);
 
-		&.continued {
+		&.continued,
+		&.native-indent {
 			text-indent: 0;
+		}
+
+		&.continued {
 			margin-top: 0;
 		}
 

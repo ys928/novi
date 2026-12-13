@@ -16,6 +16,7 @@ import {
 	segmentHighlightRanges,
 	txtBookmarkFromSelection,
 } from '../../reader/highlights';
+import { paragraphHasNativeIndent } from '../../reader/paragraphIndent';
 import { useHighlightCapture } from '../../composables/useHighlightCapture';
 import SelectionActionMenu from './SelectionActionMenu.vue';
 
@@ -391,6 +392,7 @@ function on_negative_click() {
 							v-for="(ln, i) in novel_store.show_chapter.lines"
 							:key="i"
 							class="line"
+							:class="{ 'native-indent': paragraphHasNativeIndent(ln) }"
 							:data-line="i"
 							v-html="line_html(i, ln)"
 						/>
@@ -473,6 +475,10 @@ function on_negative_click() {
 		margin: var(--para-gap, 0.7em) 0;
 		text-indent: var(--para-indent, 2em);
 		user-select: text;
+
+		&.native-indent {
+			text-indent: 0;
+		}
 
 		&::selection {
 			background: var(--selected-color);

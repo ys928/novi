@@ -28,6 +28,7 @@ export function emptyPage(title = ''): ReaderPage {
 
 /** 段落行在章内正文中的起始字符偏移（各行长度直接累加，无分隔符） */
 import { chapterQueuesFromAnchor, type PageTopAnchor } from './pageAnchor';
+import { blockUsesNativeIndent } from './paragraphIndent';
 
 export function lineCharOffset(lines: string[], line: number): number {
 	let o = 0;
@@ -91,9 +92,16 @@ export function preferBreak(text: string, idx: number): number {
 	return idx;
 }
 
-function makeEl(block: PageBlock): HTMLElement {
+function makeEl(block: PageBlock, lines: string[]): HTMLElement {
 	const el = document.createElement('div');
-	el.className = block.kind === 'title' ? 'title' : block.continued ? 'line continued' : 'line';
+	if (block.kind === 'title') {
+		el.className = 'title';
+	} else {
+		let cls = 'line';
+		if (block.continued) cls += ' continued';
+		else if (blockUsesNativeIndent(block, lines)) cls += ' native-indent';
+		el.className = cls;
+	}
 	el.textContent = block.text;
 	return el;
 }
@@ -167,7 +175,7 @@ export function paginateBlockQueue(
 
 	while (work.length) {
 		const block = work.shift() as PageBlock;
-		const el = makeEl(block);
+		const el = makeEl(block, lines);
 		measurer.appendChild(el);
 
 		if (pageUsed() <= pageHeight + 1) {
