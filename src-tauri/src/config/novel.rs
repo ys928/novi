@@ -113,6 +113,41 @@ pub struct NovelInfo {
     pub style_override: Option<super::style::StyleOverride>,
 }
 
+impl NovelInfo {
+    /// 以路径新建一条书库记录：自动生成 book_id、推断格式、
+    /// 书名取 title（为空回退文件名主干），其余字段为空缺省。
+    /// 导入（批量入库）与打开书籍（登记书库）两条路径共用，避免字段清单漂移。
+    pub fn new(path: &str, title: Option<&str>) -> Self {
+        let name = title
+            .filter(|s| !s.is_empty())
+            .map(|s| s.to_string())
+            .unwrap_or_else(|| {
+                Path::new(path)
+                    .file_stem()
+                    .map(|s| s.to_string_lossy().to_string())
+                    .unwrap_or_else(|| "未命名".to_string())
+            });
+        Self {
+            book_id: uuid::Uuid::new_v4().to_string(),
+            path: path.to_string(),
+            name,
+            format: infer_format(path),
+            path_missing: false,
+            author: None,
+            cover_path: None,
+            last_read_at: None,
+            tags: Vec::new(),
+            bookmarks: Vec::new(),
+            highlights: Vec::new(),
+            record: Progress::default(),
+            progress_pct: None,
+            position: None,
+            encoding: None,
+            style_override: None,
+        }
+    }
+}
+
 fn infer_format(path: &str) -> BookFormat {
     if path.to_ascii_lowercase().ends_with(".epub") {
         BookFormat::Epub
@@ -151,12 +186,6 @@ pub fn cfg_nov_expand_import_paths(paths: Vec<String>) -> Vec<String> {
 
 /// 将指定路径的书籍加入书库；按 path 去重。返回 `book_id`。
 pub fn add_nov_record(path: &str, encoding: Option<&str>) -> String {
-    let name = Path::new(path)
-        .file_stem()
-        .map(|s| s.to_string_lossy().to_string())
-        .unwrap_or_else(|| "未命名".to_string());
-    let format = infer_format(path);
-
     let mut book_id = String::new();
     with_config(|cfg| {
         if let Some(pos) = cfg.record.iter().position(|r| r.path == path) {
@@ -168,25 +197,11 @@ pub fn add_nov_record(path: &str, encoding: Option<&str>) -> String {
             }
             return;
         }
-        book_id = uuid::Uuid::new_v4().to_string();
-        cfg.record.push(NovelInfo {
-            book_id: book_id.clone(),
-            path: path.to_string(),
-            name,
-            format,
-            path_missing: false,
-            author: None,
-            cover_path: None,
-            last_read_at: None,
-            tags: Vec::new(),
-            bookmarks: Vec::new(),
-            highlights: Vec::new(),
-            record: Progress::default(),
-            progress_pct: None,
-            position: None,
-            encoding: encoding.map(|s| s.to_string()),
-            style_override: None,
-        });
+        let mut rec = NovelInfo::new(path, None);
+        // 打开书籍时登记探测到的编码
+        rec.encoding = encoding.map(|s| s.to_string());
+        book_id = rec.book_id.clone();
+        cfg.record.push(rec);
     });
     book_id
 }
@@ -427,28 +442,7 @@ fn push_new_book_record(cfg: &mut super::AppConfigInfo, path: &str, title: Optio
     if cfg.record.iter().any(|r| r.path == path) {
         return;
     }
-    let name = title
-        .filter(|s| !s.is_empty())
-        .map(|s| s.to_string())
-        .unwrap_or_else(|| book_title_from_file_name(&Path::new(path).to_string_lossy()));
-    cfg.record.push(NovelInfo {
-        book_id: uuid::Uuid::new_v4().to_string(),
-        path: path.to_string(),
-        name,
-        format: infer_format(path),
-        path_missing: false,
-        author: None,
-        cover_path: None,
-        last_read_at: None,
-        tags: Vec::new(),
-        bookmarks: Vec::new(),
-        highlights: Vec::new(),
-        record: Progress::default(),
-        progress_pct: None,
-        position: None,
-        encoding: None,
-        style_override: None,
-    });
+    cfg.record.push(NovelInfo::new(path, title));
 }
 
 /// 批量导入：多选文件或文件夹一次加入书库（按 path 去重，忽略不支持的扩展名）。
@@ -919,5 +913,20 @@ mod tests {
         assert!(from_sub[0].ends_with("inner.epub"));
 
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn novel_info_new_sets_defaults_and_infers_format() {
+        // title 为空回退文件名主干；格式按扩展名（大小写不敏感）推断
+        let rec = NovelInfo::new("/books/demo.EPUB", Some(""));
+        assert!(!rec.book_id.is_empty());
+        assert_eq!(rec.name, "demo");
+        assert_eq!(rec.format, BookFormat::Epub);
+        assert_eq!(rec.encoding, None);
+        assert!(!rec.path_missing);
+
+        let rec2 = NovelInfo::new("/books/x.txt", Some("自定义书名"));
+        assert_eq!(rec2.name, "自定义书名");
+        assert_eq!(rec2.format, BookFormat::Txt);
     }
 }
