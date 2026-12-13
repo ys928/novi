@@ -267,6 +267,11 @@ export class Novel {
 		return await invoke<number>('cfg_nov_remove_records', { bookIds, deleteFiles });
 	}
 
+	/// 右键菜单：移出单条记录（仅删库内记录，不碰磁盘文件）
+	static async remove_record(bookId: string): Promise<void> {
+		return await invoke('cfg_nov_del_record', { bookId });
+	}
+
 	/// P2-6：编辑书签备注
 	static async edit_bookmark(bookId: string, id: string, label: string): Promise<boolean> {
 		return await invoke<boolean>('cfg_nov_edit_bookmark', { bookId, id, label });

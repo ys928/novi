@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { invoke } from '@tauri-apps/api/core';
 import { computed, inject, nextTick, onDeactivated, onMounted, onUnmounted, reactive, Ref, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { storeToRefs } from 'pinia';
@@ -442,9 +441,7 @@ watch(
 
 async function del_record() {
 	if (!cur_item) return;
-	await invoke('cfg_nov_del_record', {
-		bookId: cur_item.book_id,
-	});
+	await Novel.remove_record(cur_item.book_id);
 	const idx_all = records_novel.indexOf(cur_item);
 	if (idx_all !== -1) records_novel.splice(idx_all, 1);
 	is_show_menu.value = false;
