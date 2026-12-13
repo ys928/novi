@@ -110,6 +110,16 @@ jobs:
         uses: ./.github/actions/setup-android-tauri
       - name: install frontend dependencies
         run: bun install --frozen-lockfile
+      # Gradle release signing (see src-tauri/gen/android/app/build.gradle.kts).
+      # Secrets are not in the repo; this step recreates keystore.properties on the runner.
+      - name: setup Android signing
+        shell: bash
+        run: |
+          cd src-tauri/gen/android
+          echo "keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}" > keystore.properties
+          echo "password=${{ secrets.ANDROID_KEY_PASSWORD }}" >> keystore.properties
+          echo "${{ secrets.ANDROID_KEY_BASE64 }}" | base64 -d > "$RUNNER_TEMP/novi-upload-keystore.jks"
+          echo "storeFile=$RUNNER_TEMP/novi-upload-keystore.jks" >> keystore.properties
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

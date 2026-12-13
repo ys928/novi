@@ -50,24 +50,3 @@ jobs:
 
       - name: frontend build (vue-tsc + vite)
         run: bun run build
-
-  build-android:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: setup bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: setup Android toolchain
-        uses: ./.github/actions/setup-android-tauri
-
-      - name: install frontend dependencies
-        run: bun install --frozen-lockfile
-
-      - name: tauri android build (aarch64 debug)
-        run: bun run tauri android build --debug --target aarch64
-        env:
-          NDK_HOME: ${{ env.NDK_HOME }}
