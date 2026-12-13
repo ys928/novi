@@ -54,7 +54,7 @@ export default {
 		hotkeyNote: 'Click a shortcut on the right to customize; Esc cancels',
 		backup: 'Backup',
 		language: 'Language',
-		languageHint: 'Applies immediately and is saved in app settings',
+		appearance: 'Appearance',
 	},
 	language: {
 		zhCN: '简体中文',
@@ -115,7 +115,11 @@ export default {
 		readingWidth: 'Reading width ({px}px)',
 		pageMargin: 'Page margin ({px}px)',
 		paragraphSpacing: 'Paragraph spacing ({em}em)',
-		textIndent: 'First-line indent ({em}em)',
+		textIndent: 'First-line indent ({n} chars)',
+		textIndentRemove: 'First-line indent (strip {n} leading blanks)',
+		textIndentZero: 'First-line indent (follow source text)',
+		textIndentHint:
+			'Positive: extra indent on top of the source text; Negative: strip that many leading spaces / tabs; 0: display as-is',
 		textAlign: 'Text alignment',
 		selectAlign: 'Choose alignment',
 		alignLeft: 'Left',

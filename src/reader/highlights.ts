@@ -141,8 +141,11 @@ export function captureTxtSelection(
 
 	const startInLine = offsetInLineEl(startEl, range.startContainer, range.startOffset);
 	const endInLine = offsetInLineEl(endEl, range.endContainer, range.endOffset);
-	let start = lineCharOffset(lines, startLine) + startInLine;
-	let end = lineCharOffset(lines, endLine) + endInLine;
+	// 负缩进会剥离行首空白展示（data-strip 记录剥离量），DOM 内偏移需还原回原文坐标
+	const startStrip = Number(startEl.dataset.strip ?? 0) || 0;
+	const endStrip = Number(endEl.dataset.strip ?? 0) || 0;
+	let start = lineCharOffset(lines, startLine) + startInLine + startStrip;
+	let end = lineCharOffset(lines, endLine) + endInLine + endStrip;
 	if (start > end) [start, end] = [end, start];
 	const text = sel.toString();
 	if (!text.trim()) return null;

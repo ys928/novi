@@ -10,6 +10,7 @@ import './element-plus-theme.css';
 import App from './App.vue';
 import { i18n } from './i18n';
 import { useLocaleStore } from './store/locale';
+import { init_app_theme } from './composables/useAppTheme';
 
 const pinia = createPinia();
 const app = createApp(App);
@@ -21,6 +22,8 @@ app.directive('loading', ElLoading.directive);
 
 async function bootstrap() {
 	await useLocaleStore().init();
+	// 主题在应用启动时恢复（原逻辑在 TopBar，安卓端顶栏已移除）
+	await init_app_theme();
 	app.mount('#app');
 }
 

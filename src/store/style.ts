@@ -36,6 +36,17 @@ function normalize_hex_color(value: string | null | undefined): string | null {
 	return /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : null;
 }
 
+/**
+ * 首行缩进取值规整：语义为字符数（-8..8，0 = 按原文）。
+ * 旧版配置存的是 0.1em 单位（0..40）：大于 8 的存量值按旧单位折算成字符数。
+ */
+export function normalize_text_indent(value: number | null | undefined): number {
+	if (value == null || !Number.isFinite(value)) return 0;
+	const n = Math.round(value);
+	if (n > 8) return Math.min(8, Math.max(0, Math.round(n / 10)));
+	return Math.min(8, Math.max(-8, n));
+}
+
 export const useStyleStore = defineStore('style', () => {
 	//字体大小
 	const font_size = ref(16);
@@ -55,8 +66,9 @@ export const useStyleStore = defineStore('style', () => {
 	const paper = ref<PaperKind>('default');
 	// P1-1：段距（0.1em 为单位，7 = 0.7em）
 	const paragraph_spacing = ref(7);
-	// P1-1：首行缩进（0.1em 为单位，20 = 2em，0 表示无缩进）
-	const text_indent = ref(20);
+	// 首行缩进（字符数语义）：>0 在原文之上额外缩进（em）；0 按原文显示（默认）；
+	// <0 自动移除行首相应数量的空白字符（由渲染层剥离，见 reader/indent.ts）
+	const text_indent = ref(0);
 	// P1-1：正文对齐
 	const text_align = ref<TextAlign>('left');
 	// P2-1：纸张为 custom 时的自定义背景 / 字色
@@ -86,7 +98,7 @@ export const useStyleStore = defineStore('style', () => {
 		pmargin = 40,
 		ppaper: PaperKind = 'default',
 		pspacing = 7,
-		tindent = 20,
+		tindent = 0,
 		talign: TextAlign = 'left',
 		cbg?: string | null,
 		cfg?: string | null,
@@ -154,7 +166,7 @@ export const useStyleStore = defineStore('style', () => {
 	}
 
 	function set_text_indent(indent: number) {
-		text_indent.value = indent;
+		text_indent.value = normalize_text_indent(indent);
 		save();
 	}
 
@@ -194,7 +206,8 @@ export const useStyleStore = defineStore('style', () => {
 		root.style.setProperty('--reading-pad', `${page_margin.value}px`);
 		// P1-1：段距 / 首行缩进 / 对齐（.line 与 EPUB 段落统一消费）
 		root.style.setProperty('--para-gap', `${paragraph_spacing.value / 10}em`);
-		root.style.setProperty('--para-indent', `${text_indent.value / 10}em`);
+		// 缩进为字符数语义：正数 → em（1 字符 ≈ 1em）；0 / 负数走 0（负数由渲染层剥离原文空白）
+		root.style.setProperty('--para-indent', text_indent.value > 0 ? `${text_indent.value}em` : '0em');
 		root.style.setProperty('--para-align', text_align.value === 'justify' ? 'justify' : 'left');
 		const preset = paper.value === 'default' ? null : paper.value === 'custom' ? null : PAPER_COLORS[paper.value];
 		if (paper.value === 'custom') {
@@ -307,7 +320,7 @@ export const useStyleStore = defineStore('style', () => {
 		if (vals.page_margin != null) page_margin.value = vals.page_margin;
 		if (vals.paper != null) paper.value = vals.paper;
 		if (vals.paragraph_spacing != null) paragraph_spacing.value = vals.paragraph_spacing;
-		if (vals.text_indent != null) text_indent.value = vals.text_indent;
+		if (vals.text_indent != null) text_indent.value = normalize_text_indent(vals.text_indent);
 		if (vals.text_align != null) text_align.value = vals.text_align;
 		if (vals.custom_bg != null) custom_bg.value = vals.custom_bg;
 		if (vals.custom_fg != null) custom_fg.value = vals.custom_fg;
@@ -328,7 +341,7 @@ export const useStyleStore = defineStore('style', () => {
 			page_margin: s.page_margin ?? 40,
 			paper: s.paper ?? 'default',
 			paragraph_spacing: s.paragraph_spacing ?? 7,
-			text_indent: s.text_indent ?? 20,
+			text_indent: normalize_text_indent(s.text_indent ?? 0),
 			text_align: s.text_align ?? 'left',
 			custom_bg: s.custom_bg ?? '#20242b',
 			custom_fg: s.custom_fg ?? '#cdd3de',

@@ -28,7 +28,7 @@ export function emptyPage(title = ''): ReaderPage {
 
 /** 段落行在章内正文中的起始字符偏移（各行长度直接累加，无分隔符） */
 import { chapterQueuesFromAnchor, type PageTopAnchor } from './pageAnchor';
-import { blockUsesNativeIndent } from './paragraphIndent';
+import { stripCountFor } from './indent';
 
 export function lineCharOffset(lines: string[], line: number): number {
 	let o = 0;
@@ -92,17 +92,21 @@ export function preferBreak(text: string, idx: number): number {
 	return idx;
 }
 
-function makeEl(block: PageBlock, lines: string[]): HTMLElement {
+/** 块的展示文本：段首块按负缩进设置剥离行首空白（原文其余部分原样保留） */
+export function displayBlockText(block: PageBlock, lines: string[], stripIndent: number): string {
+	if (block.kind !== 'line' || block.continued) return block.text;
+	const s = Math.min(stripCountFor(lines[block.lineIndex] ?? block.text, stripIndent), block.text.length);
+	return block.text.slice(s);
+}
+
+function makeEl(block: PageBlock, lines: string[], stripIndent: number): HTMLElement {
 	const el = document.createElement('div');
 	if (block.kind === 'title') {
 		el.className = 'title';
 	} else {
-		let cls = 'line';
-		if (block.continued) cls += ' continued';
-		else if (blockUsesNativeIndent(block, lines)) cls += ' native-indent';
-		el.className = cls;
+		el.className = block.continued ? 'line continued' : 'line';
+		el.textContent = displayBlockText(block, lines, stripIndent);
 	}
-	el.textContent = block.text;
 	return el;
 }
 
@@ -153,6 +157,7 @@ export function paginateBlockQueue(
 	title: string,
 	lines: string[],
 	lineStarts: number[],
+	stripIndent = 0,
 ): ReaderPage[] {
 	const pages: ReaderPage[] = [];
 	if (pageHeight <= 8) {
@@ -175,7 +180,7 @@ export function paginateBlockQueue(
 
 	while (work.length) {
 		const block = work.shift() as PageBlock;
-		const el = makeEl(block, lines);
+		const el = makeEl(block, lines, stripIndent);
 		measurer.appendChild(el);
 
 		if (pageUsed() <= pageHeight + 1) {
@@ -196,11 +201,14 @@ export function paginateBlockQueue(
 			continue;
 		}
 
-		const n = takeFittingText(measurer, el, block.text, pageHeight);
-		let cut = n > 0 ? preferBreak(block.text, n) : 1;
+		// 负缩进时按「剥离行首空白后的展示文本」测量与切分；块内坐标始终基于原文
+		const display = displayBlockText(block, lines, stripIndent);
+		const strip = block.text.length - display.length;
+		const n = takeFittingText(measurer, el, display, pageHeight);
+		let cut = n > 0 ? preferBreak(display, n) : 1;
 		if (cut <= 0) cut = Math.max(n, 1);
-		if (cut > block.text.length) cut = block.text.length;
-		if (cut >= block.text.length) {
+		if (cut > display.length) cut = display.length;
+		if (cut >= display.length) {
 			acc.push(block);
 			flush();
 			continue;
@@ -208,17 +216,17 @@ export function paginateBlockQueue(
 
 		const head: PageBlock = {
 			kind: 'line',
-			text: block.text.slice(0, cut),
+			text: block.text.slice(0, strip + cut),
 			lineIndex: block.lineIndex,
 			continued: block.continued,
 		};
 		const tail: PageBlock = {
 			kind: 'line',
-			text: block.text.slice(cut),
+			text: block.text.slice(strip + cut),
 			lineIndex: block.lineIndex,
 			continued: true,
 		};
-		el.textContent = head.text;
+		el.textContent = display.slice(0, cut);
 		acc.push(head);
 		flush();
 		work.unshift(tail);
@@ -237,17 +245,20 @@ export function paginateChapterWithAnchor(
 	lines: string[],
 	pageHeight: number,
 	anchor: PageTopAnchor,
+	stripIndent = 0,
 ): PaginateChapterResult {
 	const lineStarts = buildLineStarts(lines);
 	if (pageHeight <= 8) {
-		const pages = paginateChapter(measurer, title, lines, pageHeight);
+		const pages = paginateChapter(measurer, title, lines, pageHeight, stripIndent);
 		return { pages, anchorPageIndex: 0 };
 	}
 
 	const { before, from } = chapterQueuesFromAnchor(title, lines, anchor);
-	const pagesBefore = before.length ? paginateBlockQueue(measurer, before, pageHeight, title, lines, lineStarts) : [];
+	const pagesBefore = before.length
+		? paginateBlockQueue(measurer, before, pageHeight, title, lines, lineStarts, stripIndent)
+		: [];
 	const pagesAfter = from.length
-		? paginateBlockQueue(measurer, from, pageHeight, title, lines, lineStarts)
+		? paginateBlockQueue(measurer, from, pageHeight, title, lines, lineStarts, stripIndent)
 		: [emptyPage(title)];
 
 	const pages = [...pagesBefore, ...pagesAfter];
@@ -263,6 +274,7 @@ export function paginateChapter(
 	title: string,
 	lines: string[],
 	pageHeight: number,
+	stripIndent = 0,
 ): ReaderPage[] {
 	const lineStarts = buildLineStarts(lines);
 	if (pageHeight <= 8) {
@@ -280,7 +292,7 @@ export function paginateChapter(
 		queue.push({ kind: 'line', text: lines[i], lineIndex: i, continued: false });
 	}
 
-	const pages = paginateBlockQueue(measurer, queue, pageHeight, title, lines, lineStarts);
+	const pages = paginateBlockQueue(measurer, queue, pageHeight, title, lines, lineStarts, stripIndent);
 	if (!pages.length) {
 		pages.push({
 			blocks: [{ kind: 'title', text: title, lineIndex: -1, continued: false }],

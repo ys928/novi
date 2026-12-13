@@ -49,10 +49,17 @@ const paper = ref<PaperKind>('default');
 // P2-1：纸张为 custom 时的自定义背景 / 字色
 const custom_bg = ref('#20242b');
 const custom_fg = ref('#cdd3de');
-// P2-1：段距 / 首行缩进 / 对齐（0.1em 为单位的展示换算在模板层做）
+// P2-1：段距 / 首行缩进 / 对齐（缩进为字符数语义：正数额外缩进，负数移除行首空白）
 const paragraph_spacing = ref(7);
-const text_indent = ref(20);
+const text_indent = ref(0);
 const text_align = ref<TextAlign>('left');
+// 首行缩进标签随取值正负变化（正数额外缩进 / 负数移除行首空白）
+const indent_label = computed(() => {
+	const v = text_indent.value;
+	if (v > 0) return t('readingSettings.textIndent', { n: v });
+	if (v < 0) return t('readingSettings.textIndentRemove', { n: -v });
+	return t('readingSettings.textIndentZero');
+});
 // P2-2：本书独立排版开关（仅打开书后可用）
 const book_mode = computed({
 	get: () => !!novel_store.isopen && !!style_store.book_style_active,
@@ -214,12 +221,7 @@ function close() {
 </script>
 
 <template>
-	<div
-		v-if="isMobile && reader_store.settingsOpen"
-		class="settings-backdrop"
-		aria-hidden="true"
-		@click="close()"
-	/>
+	<div v-if="isMobile && reader_store.settingsOpen" class="settings-backdrop" aria-hidden="true" @click="close()" />
 	<aside class="SettingsDrawer" :class="{ 'is-mobile-sheet': isMobile }" v-show="reader_store.settingsOpen">
 		<div class="panel-head">
 			<span class="panel-title">{{ $t('readingSettings.title') }}</span>
@@ -277,11 +279,7 @@ function close() {
 			</div>
 			<div class="set_card">
 				<div class="label">{{ $t('readingSettings.readingMode') }}</div>
-				<el-select
-					v-model="reading_mode"
-					:placeholder="$t('readingSettings.selectReadingMode')"
-					class="setting-select"
-				>
+				<el-select v-model="reading_mode" :placeholder="$t('readingSettings.selectReadingMode')" class="setting-select">
 					<el-option :label="$t('readingSettings.modePaged')" value="paged" />
 					<el-option :label="$t('readingSettings.modeScroll')" value="scroll" />
 				</el-select>
@@ -319,12 +317,15 @@ function close() {
 				<el-slider v-model="page_margin" class="setting-slider" :min="8" :max="96" :step="4" />
 			</div>
 			<div class="set_card">
-				<div class="label">{{ $t('readingSettings.paragraphSpacing', { em: (paragraph_spacing / 10).toFixed(1) }) }}</div>
+				<div class="label">
+					{{ $t('readingSettings.paragraphSpacing', { em: (paragraph_spacing / 10).toFixed(1) }) }}
+				</div>
 				<el-slider v-model="paragraph_spacing" class="setting-slider" :min="0" :max="20" :step="1" />
 			</div>
 			<div class="set_card">
-				<div class="label">{{ $t('readingSettings.textIndent', { em: (text_indent / 10).toFixed(1) }) }}</div>
-				<el-slider v-model="text_indent" class="setting-slider" :min="0" :max="40" :step="5" />
+				<div class="label">{{ indent_label }}</div>
+				<el-slider v-model="text_indent" class="setting-slider" :min="-8" :max="8" :step="1" />
+				<div class="hint">{{ $t('readingSettings.textIndentHint') }}</div>
 			</div>
 			<div class="set_card">
 				<div class="label">{{ $t('readingSettings.textAlign') }}</div>

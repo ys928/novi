@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, Ref } from 'vue';
+import { computed, ref, Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getCurrentWebviewWindow, type WebviewWindow } from '@tauri-apps/api/webviewWindow';
-import { invoke } from '@tauri-apps/api/core';
 import { useNovelStore } from '../store/novel';
 import { useCursorStore } from '../store/cursor';
 import { useLayoutStore } from '../store/layout';
@@ -11,6 +10,7 @@ import { Novel, LibraryRecord } from '../api/novel';
 import { Sunny, Moon, Reading, Setting } from '@element-plus/icons-vue';
 import { ElMessage, ElIcon, ElPopover } from 'element-plus';
 import { platform_features } from '../platform/features';
+import { toggle_app_theme, useAppTheme } from '../composables/useAppTheme';
 const { t } = useI18n();
 const appWindow: WebviewWindow | null = (() => {
 	try {
@@ -23,23 +23,12 @@ const novel_store = useNovelStore();
 const cursor_store = useCursorStore();
 const layout_store = useLayoutStore();
 const reader_store = useReaderStore();
-const style_mode = ref(false);
+const { style_mode } = useAppTheme();
 
 // 最近阅读列表（点击书名弹出）
 const recent_records = ref([]) as Ref<Array<LibraryRecord>>;
 const recent_loading = ref(false);
 const recent_popover_visible = ref(false);
-
-onMounted(async () => {
-	await nextTick();
-	const theme = await invoke('cfg_get_app_theme');
-	if (theme == 'dark') {
-		style_mode.value = true;
-	} else {
-		style_mode.value = false;
-	}
-	loadTheme();
-});
 
 // 当前章节标题：TXT 用 show_chapter，EPUB 用目录中当前 spine 的标题
 const chapter_title = computed(() => {
@@ -86,37 +75,8 @@ async function WinTogMax() {
 	await appWindow?.toggleMaximize();
 }
 
-function loadTheme() {
-	const existingLink = document.querySelector('#theme-style');
-	if (existingLink) {
-		existingLink.parentNode?.removeChild(existingLink);
-	}
-	const link = document.createElement('link');
-	link.id = 'theme-style';
-	link.rel = 'stylesheet';
-	link.type = 'text/css';
-	if (style_mode.value == false) {
-		localStorage.setItem('style_mode', 'light');
-		document.documentElement.classList.remove('dark');
-		document.documentElement.classList.add('light');
-		invoke('cfg_set_app_theme', { theme: 'light' });
-	} else {
-		localStorage.setItem('style_mode', 'dark');
-		document.documentElement.classList.remove('light');
-		document.documentElement.classList.add('dark');
-		invoke('cfg_set_app_theme', { theme: 'dark' });
-	}
-	document.head.appendChild(link);
-}
-
 function toggle_theme() {
-	style_mode.value = !style_mode.value;
-	if (style_mode.value) {
-		ElMessage.success(t('theme.dark'));
-	} else {
-		ElMessage.success(t('theme.light'));
-	}
-	loadTheme();
+	ElMessage.success(t(toggle_app_theme() === 'dark' ? 'theme.dark' : 'theme.light'));
 }
 </script>
 

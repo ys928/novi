@@ -14,7 +14,7 @@ const EncodingPicker = defineAsyncComponent(() => import('./components/EncodingP
 const SettingsDrawer = defineAsyncComponent(() => import('./components/RightSidebar/SettingsDrawer.vue'));
 const BookImportFlow = defineAsyncComponent(() => import('./components/import/BookImportFlow.vue'));
 import { invoke } from '@tauri-apps/api/core';
-import { useStyleStore } from './store/style';
+import { useStyleStore, normalize_text_indent } from './store/style';
 import { useCursorStore } from './store/cursor';
 import { useLayoutStore } from './store/layout';
 import { useReaderStore } from './store/reader';
@@ -152,7 +152,7 @@ onBeforeMount(async () => {
 		setting.page_margin ?? 40,
 		setting.paper ?? 'default',
 		setting.paragraph_spacing ?? 7,
-		setting.text_indent ?? 20,
+		setting.text_indent == null ? 0 : normalize_text_indent(setting.text_indent),
 		setting.text_align ?? 'left',
 		setting.custom_bg ?? null,
 		setting.custom_fg ?? null,
@@ -192,7 +192,7 @@ onUnmounted(() => {
 				<SettingsDrawer v-show="!layout_store.focusMode" />
 			</template>
 		</DesktopShell>
-		<MobileShell v-else :chrome-top="chrome_top">
+		<MobileShell v-else>
 			<template #drawer>
 				<SettingsDrawer v-show="!layout_store.focusMode" />
 			</template>

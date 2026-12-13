@@ -7,6 +7,7 @@ import { useShowStore } from '../../store/show';
 import { useAutoReadStore } from '../../store/autoread';
 import { useLayoutStore } from '../../store/layout';
 import { useHotkeys } from '../../composables/useHotkeys';
+import { useAppShell } from '../../composables/useAppShell';
 import { Bookmark } from '../../api/novel';
 import { ElMessage, ElInput, ElDialog, ElButton } from 'element-plus';
 import {
@@ -16,9 +17,9 @@ import {
 	segmentHighlightRanges,
 	txtBookmarkFromSelection,
 } from '../../reader/highlights';
-import { paragraphHasNativeIndent } from '../../reader/paragraphIndent';
 import { useHighlightCapture } from '../../composables/useHighlightCapture';
 import SelectionActionMenu from './SelectionActionMenu.vue';
+import { stripCountFor } from '../../reader/indent';
 
 const SAVE_DEBOUNCE_MS = 500;
 const RESIZE_WAIT_MS = 200;
@@ -32,6 +33,8 @@ const novel_store = useNovelStore();
 const style_store = useStyleStore();
 const show_store = useShowStore();
 const layout_store = useLayoutStore();
+// 移动端：正文贴近屏幕边缘（保留少量默认边距），章题左对齐弱化
+const { isMobile } = useAppShell();
 
 const scroller = ref() as Ref<HTMLElement>;
 
@@ -49,10 +52,13 @@ const line_starts = computed(() => lineCharStarts(novel_store.show_chapter.lines
 const chapter_hl = computed(() => chapterHighlights(novel_store.highlight, novel_store.cur_ch_idx));
 
 function line_html(lineIndex: number, text: string): string {
-	const start = line_starts.value[lineIndex] ?? 0;
-	const end = start + text.length;
+	// 负缩进：剥离行首空白后展示；高亮区间按剥离量平移到展示文本坐标
+	const s = stripCountFor(text, style_store.text_indent);
+	const display = text.slice(s);
+	const start = (line_starts.value[lineIndex] ?? 0) + s;
+	const end = (line_starts.value[lineIndex] ?? 0) + text.length;
 	const local = segmentHighlightRanges(start, end, chapter_hl.value);
-	return highlightSegmentHtml(text, local);
+	return highlightSegmentHtml(display, local);
 }
 
 const {
@@ -382,7 +388,7 @@ function on_negative_click() {
 </script>
 
 <template>
-	<div class="TxtScrollView">
+	<div class="TxtScrollView" :class="{ 'mobile-flat': isMobile }">
 		<div class="scroll-stage" v-show="novel_store.isopen">
 			<div class="txt-scroller" ref="scroller" @scroll="on_scroll">
 				<div class="txt-page">
@@ -392,8 +398,8 @@ function on_negative_click() {
 							v-for="(ln, i) in novel_store.show_chapter.lines"
 							:key="i"
 							class="line"
-							:class="{ 'native-indent': paragraphHasNativeIndent(ln) }"
 							:data-line="i"
+							:data-strip="stripCountFor(ln, style_store.text_indent)"
 							v-html="line_html(i, ln)"
 						/>
 					</div>
@@ -436,6 +442,17 @@ function on_negative_click() {
 	background: var(--page-bg);
 }
 
+// 移动端：正文贴近屏幕边缘（保留少量默认边距），章题左对齐并弱化灰度
+.TxtScrollView.mobile-flat .txt-page {
+	padding: 14px min(var(--reading-pad, 40px), 18px) 56px;
+}
+
+.TxtScrollView.mobile-flat .txt-chapter-title {
+	text-align: left;
+	margin-bottom: 12px;
+	opacity: 0.8;
+}
+
 .scroll-stage {
 	height: 100%;
 }
@@ -471,14 +488,14 @@ function on_negative_click() {
 
 	.line {
 		word-break: break-all;
+		// 原样保留原文空白（半角空格 / Tab 不再被折叠），缩进完全由用户设置控制：
+		// 正数 → CSS 额外缩进；负数 → 渲染层剥离行首空白；0 → 纯原文
+		white-space: pre-wrap;
 		// P1-1：段距 / 首行缩进走全局变量（设置抽屉即时生效）
 		margin: var(--para-gap, 0.7em) 0;
-		text-indent: var(--para-indent, 2em);
+		text-indent: var(--para-indent, 0em);
 		user-select: text;
-
-		&.native-indent {
-			text-indent: 0;
-		}
+		-webkit-user-select: text;
 
 		&::selection {
 			background: var(--selected-color);

@@ -2,8 +2,12 @@
 import { computed, provide, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { storeToRefs } from 'pinia';
+import { ElIcon } from 'element-plus';
+import { ArrowDown } from '@element-plus/icons-vue';
 import { useLayoutStore } from '../store/layout';
+import { useNovelStore } from '../store/novel';
 import { useMobileOverlayStore } from '../store/mobileOverlay';
+import { close_secondary_if_overlay } from '../composables/useOverlayNavigation';
 import HistoryPanel from '../components/LeftSidebar/HistoryPanel.vue';
 import DiscoverPanel from '../components/LeftSidebar/DiscoverPanel.vue';
 import AppSettingsPanel from '../components/LeftSidebar/AppSettingsPanel.vue';
@@ -15,8 +19,18 @@ import { MOBILE_OVERLAY_TARGETS_KEY } from './mobileOverlayTargets';
 
 const { t } = useI18n();
 const layout_store = useLayoutStore();
+const novel_store = useNovelStore();
 const { navTab } = storeToRefs(layout_store);
 const overlay_store = useMobileOverlayStore();
+
+// 阅读态打开的目录 / 搜索 / 书签：仿阅读设置抽屉，以底部半屏面板展示而非全屏覆盖，
+// 上方保留正文可见，轻点遮罩即可回到阅读
+const SHEET_TABS = new Set(['toc', 'find', 'bookmark']);
+const sheet_mode = computed(() => novel_store.isopen && SHEET_TABS.has(navTab.value));
+
+function close_panel() {
+	close_secondary_if_overlay();
+}
 
 const toolbar_start = ref<HTMLElement | null>(null);
 const toolbar_end = ref<HTMLElement | null>(null);
@@ -39,14 +53,19 @@ watch(navTab, () => {
 </script>
 
 <template>
-	<div class="MobilePanelOverlay" role="dialog" :aria-label="head_title">
+	<div v-if="sheet_mode" class="sheet-backdrop" @click="close_panel" />
+	<div class="MobilePanelOverlay" :class="{ 'as-sheet': sheet_mode }" role="dialog" :aria-label="head_title">
 		<header class="overlay-head">
 			<div ref="toolbar_start" class="head-start" />
 			<div class="head-main">
 				<h2 v-show="!overlay_store.headerSearchOpen" class="title">{{ head_title }}</h2>
 				<div ref="toolbar_search" class="head-search" />
 			</div>
-			<div ref="toolbar_end" class="head-actions" />
+			<div ref="toolbar_end" class="head-actions">
+				<button v-if="sheet_mode" class="sheet-close" :title="t('common.close')" @click="close_panel">
+					<el-icon size="18"><ArrowDown /></el-icon>
+				</button>
+			</div>
 		</header>
 		<div class="overlay-body">
 			<KeepAlive :max="7">
@@ -71,6 +90,47 @@ watch(navTab, () => {
 	flex-direction: column;
 	background: var(--surface);
 	animation: overlay-enter 0.22s var(--ease);
+
+	// 阅读态（目录 / 搜索 / 书签）：底部半屏面板，参考阅读设置抽屉 ——
+	// 上方保留正文可见，四周留出呼吸空间，不再全屏铺满
+	&.as-sheet {
+		inset: auto 10px 10px;
+		max-height: min(74dvh, 640px);
+		border: 1px solid var(--border-color);
+		border-radius: var(--radius-lg);
+		box-shadow: var(--shadow-md);
+		animation: sheet-enter 0.24s var(--ease);
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+
+		.overlay-head {
+			border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+
+			.title {
+				font-size: 16px;
+			}
+		}
+
+		.sheet-close {
+			width: var(--tap-min, 44px);
+			height: var(--tap-min, 44px);
+			border: none;
+			border-radius: var(--radius-sm);
+			background: transparent;
+			color: var(--text-color1);
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			cursor: pointer;
+			transition:
+				background-color 0.15s var(--ease),
+				color 0.15s var(--ease);
+
+			&:active {
+				background: var(--hover-color);
+				color: var(--text-color);
+			}
+		}
+	}
 
 	.overlay-head {
 		flex-shrink: 0;
@@ -164,6 +224,35 @@ watch(navTab, () => {
 	to {
 		opacity: 1;
 		transform: translateY(0);
+	}
+}
+
+// 半屏面板自底部滑入
+@keyframes sheet-enter {
+	from {
+		opacity: 0;
+		transform: translateY(48px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.sheet-backdrop {
+	position: absolute;
+	inset: 0;
+	z-index: 29;
+	background: rgba(0, 0, 0, 0.32);
+	animation: backdrop-fade 0.2s var(--ease);
+}
+
+@keyframes backdrop-fade {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
 	}
 }
 </style>

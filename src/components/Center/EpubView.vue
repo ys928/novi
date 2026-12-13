@@ -439,13 +439,16 @@ function on_negative_click() {
 
 .epub-content {
 	color: var(--page-fg, var(--text-c3));
+	// 正文可选中（应用壳整体 user-select:none，此处显式放开，保证长按选词可用）
+	user-select: text;
+	-webkit-user-select: text;
 	// P1-1：正文对齐
 	text-align: var(--para-align, left);
 
 	// 章节为消毒后的 HTML，统一按阅读器排版覆盖出版样式
 	:deep(p) {
 		margin: var(--para-gap, 0.8em) 0;
-		text-indent: var(--para-indent, 2em);
+		text-indent: var(--para-indent, 0em);
 		word-break: break-word;
 	}
 

@@ -266,6 +266,18 @@ body {
 	transition: background-color 0.15s var(--ease);
 }
 
+/* 触屏设备：选择操作菜单放大触控目标 */
+@media (pointer: coarse) {
+	.ctx-menu {
+		min-width: 148px;
+	}
+
+	.ctx-menu .item {
+		padding: 12px 16px;
+		font-size: 14px;
+	}
+}
+
 .ctx-menu .item:hover {
 	background: var(--mih-color);
 }

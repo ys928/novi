@@ -33,9 +33,9 @@ pub struct StyleInfo {
     /// 段距（P1-1，0.1em 为单位，默认 7 = 0.7em，与旧版 .line margin 一致）
     #[serde(default = "default_paragraph_spacing")]
     pub paragraph_spacing: u32,
-    /// 首行缩进（P1-1，0.1em 为单位，默认 20 = 2em）
+    /// 首行缩进（字符数语义）：>0 在原文之上额外缩进（em）；0 按原文；<0 由前端剥离行首空白
     #[serde(default = "default_text_indent")]
-    pub text_indent: u32,
+    pub text_indent: i32,
     /// 正文对齐（P1-1）：left 左对齐（旧行为）/ justify 两端对齐
     #[serde(default)]
     pub text_align: TextAlign,
@@ -59,8 +59,8 @@ fn default_paragraph_spacing() -> u32 {
     7
 }
 
-fn default_text_indent() -> u32 {
-    20
+fn default_text_indent() -> i32 {
+    0
 }
 
 /// 阅读纸张预设（P2-1 主题系统完善；需求 §4.4 背景色 / 护眼色）
@@ -149,7 +149,7 @@ pub struct StyleOverride {
     #[serde(default)]
     pub paragraph_spacing: Option<u32>,
     #[serde(default)]
-    pub text_indent: Option<u32>,
+    pub text_indent: Option<i32>,
     #[serde(default)]
     pub text_align: Option<TextAlign>,
     #[serde(default)]
@@ -205,9 +205,9 @@ mod tests {
         assert_eq!(style.page_margin, 40);
         assert_eq!(style.paper, PaperKind::Default);
         assert_eq!(style.reading_mode, ReadingMode::Paged);
-        // P1-1 新增排版字段的旧配置默认值
+        // P1-1 新增排版字段的旧配置默认值（缩进语义已改为字符数，默认 0 = 按原文）
         assert_eq!(style.paragraph_spacing, 7);
-        assert_eq!(style.text_indent, 20);
+        assert_eq!(style.text_indent, 0);
         assert_eq!(style.text_align, TextAlign::Left);
     }
 

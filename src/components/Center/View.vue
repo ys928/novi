@@ -6,6 +6,7 @@ import { useStyleStore } from '../../store/style';
 import { useShowStore } from '../../store/show';
 import { useLayoutStore } from '../../store/layout';
 import { useAutoReadStore } from '../../store/autoread';
+import { useAppShell } from '../../composables/useAppShell';
 import { Bookmark } from '../../api/novel';
 import { useHotkeys } from '../../composables/useHotkeys';
 import { ElMessage, ElInput, ElDialog, ElButton } from 'element-plus';
@@ -38,26 +39,34 @@ import {
 	findEpubPageByTopCfi,
 	topAnchorFromPage,
 } from '../../reader/pageAnchor';
-import { blockUsesNativeIndent } from '../../reader/paragraphIndent';
+import { stripCountFor } from '../../reader/indent';
 
 const chapter_hl = computed(() => chapterHighlights(novel_store.highlight, novel_store.cur_ch_idx));
 const line_starts = computed(() => lineCharStarts(novel_store.show_chapter.lines));
 
 function line_block_class(block: PageBlock): Record<string, boolean> {
-	const lines = novel_store.show_chapter.lines;
 	return {
 		continued: block.continued,
-		'native-indent': blockUsesNativeIndent(block, lines),
 	};
+}
+
+/** 块的展示文本剥离量（负缩进 → 移除段首相应数量空白字符） */
+function block_strip(block: PageBlock): number {
+	if (block.kind !== 'line' || block.continued) return 0;
+	const lines = novel_store.show_chapter.lines;
+	return Math.min(stripCountFor(lines[block.lineIndex] ?? block.text, style_store.text_indent), block.text.length);
 }
 
 function render_line_block(block: PageBlock): string {
 	if (block.kind !== 'line') return block.text;
 	const lines = novel_store.show_chapter.lines;
 	const r = blockCharRange(block, lines, line_starts.value);
-	if (!r) return block.text;
-	const local = segmentHighlightRanges(r.start, r.end, chapter_hl.value);
-	return highlightSegmentHtml(block.text, local);
+	const s = block_strip(block);
+	const display = block.text.slice(s);
+	if (!r) return display;
+	// 高亮区间基于原文坐标：按剥离量平移到展示文本坐标
+	const local = segmentHighlightRanges(r.start + s, r.end, chapter_hl.value);
+	return highlightSegmentHtml(display, local);
 }
 
 const {
@@ -80,6 +89,8 @@ const style_store = useStyleStore();
 const show_store = useShowStore();
 // P1-6：翻页热区开关 / 宽度配置
 const layout_store = useLayoutStore();
+// 移动端：去书页边框 / 简化页眉页脚（样式见 .mobile-flat）
+const { isMobile } = useAppShell();
 // P2-7：自动阅读（分页模式：定时翻下一页，章末自动进入下一章）
 const auto_read_store = useAutoReadStore();
 const turn_zone_width = computed(() => `${Math.max(24, Math.min(160, layout_store.turnZoneWidth))}px`);
@@ -429,6 +440,7 @@ async function buildPages(align?: BuildAlign): Promise<BuildPagesResult> {
 			novel_store.show_chapter.lines,
 			pageHeight,
 			align.txtTop,
+			style_store.text_indent,
 		);
 		pages.value = res.pages;
 		return res;
@@ -438,6 +450,7 @@ async function buildPages(align?: BuildAlign): Promise<BuildPagesResult> {
 		novel_store.show_chapter.title,
 		novel_store.show_chapter.lines,
 		pageHeight,
+		style_store.text_indent,
 	);
 	pages.value = built;
 	return {
@@ -793,8 +806,215 @@ function on_wheel(e: WheelEvent) {
 }
 
 function on_turn_click(dir: 'next' | 'prev') {
+	// 刚完成一次滑动翻页时吞掉残留 click，避免误触热区二次翻页
+	if (Date.now() - last_swipe_at < 350) return;
 	if (window.getSelection()?.toString()) return;
 	turnPage(dir);
+}
+
+// ---- 触屏拖拽翻页（安卓 / 触控设备）----
+// 手势完全跟手：拖动过程中书页实时跟转（3D 角度 ∝ 位移比例），
+// 过半松手自动完成翻页，不足半程回弹；章节边界给阻尼预览，超过阈值走整章翻页。
+const INTENT_MIN_PX = 12;
+const FLICK_MAX_MS = 260; // 松手前仍在快速移动视为轻扫（flick）
+const FLICK_MIN_RATIO = 0.16;
+const BOUNDARY_COMMIT_RATIO = 0.12;
+
+type DragTurn = {
+	dir: 'next' | 'prev';
+	progress: number;
+	boundary: boolean;
+	releasing: boolean;
+	cancel: boolean;
+};
+const drag_turn = ref<DragTurn | null>(null);
+
+let swipe_start: { x: number; y: number; t: number } | null = null;
+let swipe_intent: 'h' | 'v' | null = null;
+let last_move: { x: number; t: number } | null = null;
+let last_swipe_at = 0;
+/** 拖拽翻页起始页码（取消回弹时回滚 pageIndex 用） */
+let drag_base_index = 0;
+
+const flip_drag_style = computed(() => {
+	const d = drag_turn.value;
+	if (!d) return undefined;
+	const sign = d.dir === 'next' ? -1 : 1;
+	if (d.releasing) {
+		const target = d.cancel ? 0 : sign * 180;
+		return {
+			transform: `rotateY(${target}deg)`,
+			transition: `transform ${d.cancel ? 0.26 : 0.34}s cubic-bezier(0.3, 0, 0.35, 1)`,
+		};
+	}
+	return { transform: `rotateY(${(sign * d.progress * 180).toFixed(2)}deg)`, transition: 'none' };
+});
+
+function book_width(): number {
+	return ref_book.value?.clientWidth || 360;
+}
+
+function update_drag_progress(dx: number) {
+	const d = drag_turn.value;
+	if (!d) return;
+	const w = book_width();
+	// 与手势方向相反时进度钳制为 0（允许往回拖撤销）
+	const raw = d.dir === 'next' ? -dx / w : dx / w;
+	d.progress = Math.max(0, Math.min(1, raw));
+	if (d.boundary) d.progress *= 0.16; // 章节边界阻尼预览
+}
+
+/** 进入跟手翻页：底层 sheet 立即呈现目标页，翻页 sheet 交给手势驱动。返回 false 表示当前不可翻 */
+function begin_drag_turn(dir: 'next' | 'prev'): boolean {
+	if (turning || flipping.value || !novel_store.isopen || !pages.value.length) return false;
+	const chapterPages = pages.value.length;
+	const atEdge = dir === 'next' ? pageIndex.value >= chapterPages - 1 : pageIndex.value <= 0;
+	if (!atEdge) {
+		const idx = dir === 'next' ? pageIndex.value + 1 : pageIndex.value - 1;
+		// 与 turnPage 一致：拖拽开始即推进页码（取消时回滚），保证落地后重分页 / 续翻基于新页码
+		drag_base_index = pageIndex.value;
+		pageIndex.value = idx;
+		underView.value = makeView(idx, chapterPages, novel_store.cur_ch_idx);
+	}
+	flipDir.value = dir;
+	drag_turn.value = { dir, progress: 0, boundary: atEdge, releasing: false, cancel: false };
+	// 拖拽期间阻塞其它翻页入口（热区点击 / 键盘 / 自动阅读）
+	turning = true;
+	return true;
+}
+
+async function wait_drag(ms: number): Promise<void> {
+	await new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+}
+
+/** 立即把翻页 sheet 复位到平铺（吞掉 inline transform 的过渡） */
+function reset_flip_instant() {
+	noAnim.value = true;
+	underView.value = frontView.value;
+	flipping.value = false;
+	flipDir.value = null;
+	drag_turn.value = null;
+}
+
+/** 复位后解除 no-anim 与翻页锁；处理拖拽期间被推迟的重分页与排队翻页 */
+async function settle_flip_after_drag() {
+	await nextTick();
+	void ref_flip.value?.offsetWidth;
+	noAnim.value = false;
+	turning = false;
+	if (needsRebuild) {
+		needsRebuild = false;
+		captureRebuildAnchors();
+		void rebuildPages(keepTopAnchor);
+	}
+	if (queuedTurn) {
+		const q = queuedTurn;
+		queuedTurn = null;
+		void turnPage(q);
+	}
+}
+
+async function finish_drag_turn(d: DragTurn) {
+	if (d.releasing) return;
+	d.releasing = true; // 松手续翻：手势进度继续动画到 ±180°
+	await wait_drag(400);
+	const dest = underView.value;
+	frontView.value = dest;
+	reset_flip_instant();
+	// 先同步进度状态（页码已在拖拽开始时推进），再解除动画锁
+	syncPagerStore(dest);
+	last_swipe_at = Date.now();
+	await settle_flip_after_drag();
+}
+
+async function cancel_drag_turn(d: DragTurn) {
+	if (d.releasing) return;
+	d.releasing = true;
+	d.cancel = true; // 回弹：动画回到平铺
+	pageIndex.value = drag_base_index; // 回滚拖拽开始时推进的页码
+	await wait_drag(300);
+	reset_flip_instant();
+	await settle_flip_after_drag();
+}
+
+function on_touch_start(e: TouchEvent) {
+	if (!novel_store.isopen || e.touches.length !== 1) return;
+	const t0 = e.touches[0];
+	swipe_start = { x: t0.clientX, y: t0.clientY, t: Date.now() };
+	swipe_intent = null;
+	last_move = null;
+}
+
+function on_touch_move(e: TouchEvent) {
+	if (!swipe_start || e.touches.length !== 1) return;
+	const t0 = e.touches[0];
+	const dx = t0.clientX - swipe_start.x;
+	const dy = t0.clientY - swipe_start.y;
+	if (!swipe_intent) {
+		if (Math.abs(dx) < INTENT_MIN_PX && Math.abs(dy) < INTENT_MIN_PX) return;
+		// 已有选区（长按选词 / 调整手柄）时不进入翻页手势
+		if (window.getSelection()?.toString()) {
+			swipe_intent = 'v';
+			return;
+		}
+		swipe_intent = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+		if (swipe_intent === 'h' && !begin_drag_turn(dx < 0 ? 'next' : 'prev')) swipe_intent = 'v';
+	}
+	if (swipe_intent === 'h') {
+		last_move = { x: t0.clientX, t: Date.now() };
+		update_drag_progress(dx);
+	}
+}
+
+function on_touch_end(e: TouchEvent) {
+	const start = swipe_start;
+	const intent = swipe_intent;
+	const move = last_move;
+	swipe_start = null;
+	swipe_intent = null;
+	last_move = null;
+	if (!start) return;
+	const d = drag_turn.value;
+	const changed = e.changedTouches[0];
+	if (!changed || intent !== 'h' || !d) return;
+	const total_dx = changed.clientX - start.x;
+	const total_dy = changed.clientY - start.y;
+	if (Math.abs(total_dx) < Math.abs(total_dy) * 1.2) {
+		void cancel_drag_turn(d);
+		return;
+	}
+
+	// 章节边界：阻尼预览后，超过阈值走既有整章翻页流程
+	if (d.boundary) {
+		const commit = Math.abs(total_dx) >= book_width() * BOUNDARY_COMMIT_RATIO;
+		queuedTurn = null;
+		reset_flip_instant();
+		turning = false;
+		if (commit) {
+			last_swipe_at = Date.now();
+			void turnPage(d.dir);
+		} else {
+			void settle_flip_after_drag();
+		}
+		return;
+	}
+
+	// 过 0.25 页宽或快速轻扫 → 完成翻页；否则回弹
+	const flick = !!move && Date.now() - move.t < FLICK_MAX_MS && Math.abs(changed.clientX - move.x) > 14;
+	const dirMatch = Math.sign(total_dx) === (d.dir === 'next' ? -1 : 1);
+	if ((d.progress >= 0.25 && dirMatch) || (flick && dirMatch && d.progress >= FLICK_MIN_RATIO)) {
+		void finish_drag_turn(d);
+	} else {
+		void cancel_drag_turn(d);
+	}
+}
+
+function on_touch_cancel() {
+	const d = drag_turn.value;
+	swipe_start = null;
+	swipe_intent = null;
+	last_move = null;
+	if (d) void cancel_drag_turn(d);
 }
 
 async function fun_add_bookmark() {
@@ -863,7 +1083,15 @@ async function onPositiveClick() {
 </script>
 
 <template>
-	<div class="View" @wheel="on_wheel">
+	<div
+		class="View"
+		:class="{ 'mobile-flat': isMobile }"
+		@wheel="on_wheel"
+		@touchstart.passive="on_touch_start"
+		@touchmove.passive="on_touch_move"
+		@touchend.passive="on_touch_end"
+		@touchcancel.passive="on_touch_cancel"
+	>
 		<div class="book-stage" ref="ref_stage" v-show="novel_store.isopen">
 			<div class="edge-cover" />
 			<div class="book" ref="ref_book">
@@ -879,14 +1107,18 @@ async function onPositiveClick() {
 									class="line"
 									:class="line_block_class(block)"
 									:data-line="block.lineIndex"
+									:data-strip="block_strip(block)"
 									v-html="render_line_block(block)"
 								/>
 							</template>
 						</div>
 						<div class="running-foot">
-							<span class="rest">{{ $t('reader.pagesRemaining', { n: underView.remaining }) }}</span>
-							<span class="pg">{{ underView.pageNo }}</span>
-							<span class="rest spacer">{{ $t('reader.chapterPages', { n: underView.chapterPages }) }}</span>
+							<template v-if="!isMobile">
+								<span class="rest">{{ $t('reader.pagesRemaining', { n: underView.remaining }) }}</span>
+								<span class="pg">{{ underView.pageNo }}</span>
+								<span class="rest spacer">{{ $t('reader.chapterPages', { n: underView.chapterPages }) }}</span>
+							</template>
+							<span v-else class="pg compact">{{ underView.pageNo }} / {{ underView.chapterPages }}</span>
 						</div>
 					</div>
 				</div>
@@ -899,6 +1131,7 @@ async function onPositiveClick() {
 						'dir-prev': flipDir === 'prev',
 						'no-anim': noAnim,
 					}"
+					:style="flip_drag_style"
 				>
 					<div class="face front">
 						<div class="sheet-inner">
@@ -917,14 +1150,18 @@ async function onPositiveClick() {
 										class="line"
 										:class="line_block_class(block)"
 										:data-line="block.lineIndex"
+										:data-strip="block_strip(block)"
 										v-html="render_line_block(block)"
 									/>
 								</template>
 							</div>
 							<div class="running-foot">
-								<span class="rest">{{ $t('reader.pagesRemaining', { n: frontView.remaining }) }}</span>
-								<span class="pg">{{ frontView.pageNo }}</span>
-								<span class="rest spacer">{{ $t('reader.chapterPages', { n: frontView.chapterPages }) }}</span>
+								<template v-if="!isMobile">
+									<span class="rest">{{ $t('reader.pagesRemaining', { n: frontView.remaining }) }}</span>
+									<span class="pg">{{ frontView.pageNo }}</span>
+									<span class="rest spacer">{{ $t('reader.chapterPages', { n: frontView.chapterPages }) }}</span>
+								</template>
+								<span v-else class="pg compact">{{ frontView.pageNo }} / {{ frontView.chapterPages }}</span>
 							</div>
 						</div>
 						<div class="fold-glint" />
@@ -987,6 +1224,8 @@ async function onPositiveClick() {
 	perspective-origin: 50% 50%;
 	overflow: hidden;
 	position: relative;
+	// 触屏：水平滑动交给应用（翻页手势），避免浏览器横向手势抢占
+	touch-action: pan-y;
 }
 
 .edge-cover {
@@ -1126,6 +1365,9 @@ async function onPositiveClick() {
 	overflow: hidden;
 	// P1-1：正文对齐
 	text-align: var(--para-align, left);
+	// 正文可选中（应用壳整体 user-select:none，此处显式放开，保证长按选词可用）
+	user-select: text;
+	-webkit-user-select: text;
 	padding: 6px var(--reading-pad, 32px) 8px;
 }
 
@@ -1170,20 +1412,20 @@ async function onPositiveClick() {
 
 	:deep(.line) {
 		word-break: break-all;
+		// 原样保留原文空白（半角空格 / Tab 不再被折叠），缩进完全由用户设置控制：
+		// 正数 → CSS 额外缩进；负数 → 渲染层剥离行首空白；0 → 纯原文
+		white-space: pre-wrap;
 		color: var(--page-fg, var(--text-c3));
 		user-select: text;
+		-webkit-user-select: text;
 		font-family: inherit;
 		font-weight: inherit;
 		// P1-1：段距 / 首行缩进走全局变量（设置抽屉即时生效）
 		margin: var(--para-gap, 0.7em) 0;
-		text-indent: var(--para-indent, 2em);
-
-		&.continued,
-		&.native-indent {
-			text-indent: 0;
-		}
+		text-indent: var(--para-indent, 0em);
 
 		&.continued {
+			text-indent: 0;
 			margin-top: 0;
 		}
 
@@ -1213,7 +1455,7 @@ async function onPositiveClick() {
 @mixin epub-content {
 	:deep(p) {
 		margin: var(--para-gap, 0.8em) 0;
-		text-indent: var(--para-indent, 2em);
+		text-indent: var(--para-indent, 0em);
 		word-break: break-word;
 	}
 
@@ -1291,6 +1533,74 @@ async function onPositiveClick() {
 .pager-measure {
 	&.epub-body {
 		@include epub-content;
+	}
+}
+
+// 移动端阅读页：去掉书页边框 / 书脊阴影 / 折页光效，文字贴近屏幕边缘（保留少量默认边距）；
+// 章题移到左上角、页脚简化为「当前页 / 本章总页数」靠右下，均用弱化灰度色调
+.View.mobile-flat {
+	.book-stage {
+		padding: 10px 12px 6px;
+	}
+
+	.edge-cover {
+		display: none;
+	}
+
+	.book {
+		flex: 1 1 100%;
+		width: 100%;
+		max-width: 100%;
+	}
+
+	.sheet {
+		border: none;
+		border-radius: 0;
+		box-shadow: none;
+	}
+
+	.sheet-inner {
+		background: var(--page-bg);
+	}
+
+	.fold-glint {
+		display: none;
+	}
+
+	.running-head {
+		height: auto;
+		min-height: 18px;
+		padding: 2px 2px 6px;
+		text-align: left;
+		letter-spacing: 0.04em;
+		font-size: 11px;
+		color: var(--text-color1);
+		opacity: 0.8;
+	}
+
+	.sheet-body {
+		padding: 2px min(var(--reading-pad, 32px), 18px) 6px;
+	}
+
+	.running-foot {
+		display: flex;
+		justify-content: flex-end;
+		align-items: center;
+		height: auto;
+		min-height: 0;
+		// 右下角页码：留足边距，避免被手机圆角 / 手势条遮挡
+		padding: 4px 14px 10px;
+
+		.rest {
+			display: none;
+		}
+
+		.pg {
+			font-size: 11px;
+			letter-spacing: 0.04em;
+			color: var(--text-color1);
+			opacity: 0.8;
+		}
 	}
 }
 

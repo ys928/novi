@@ -24,6 +24,7 @@ import { useAppShell } from '../../composables/useAppShell';
 import { resolveHotkeyLabel } from '../../i18n';
 import { useLocaleStore } from '../../store/locale';
 import type { AppLocale } from '../../i18n';
+import { toggle_app_theme, useAppTheme } from '../../composables/useAppTheme';
 
 const { t } = useI18n();
 const { isMobile } = useAppShell();
@@ -32,6 +33,12 @@ const locale_store = useLocaleStore();
 const novel_store = useNovelStore();
 // P2-8：阅读统计（今日时长 / 累计时长 / 当前书完成度）
 const stats_store = useStatsStore();
+// 应用主题（浅色 / 深色）——原顶栏的切换入口，安卓端顶栏移除后收进设置页
+const { style_mode } = useAppTheme();
+
+function on_toggle_theme() {
+	ElMessage.success(t(toggle_app_theme() === 'dark' ? 'theme.dark' : 'theme.light'));
+}
 
 // P2-10：可编辑键位列表（list_hotkeys 基于非响应式注册表，用 refresh 计数驱动刷新）
 const refresh_tick = ref(0);
@@ -137,6 +144,19 @@ onUnmounted(stop_capture);
 						</div>
 					</div>
 
+					<div class="mobile-section-label">{{ $t('appSettings.appearance') }}</div>
+					<div class="mobile-group">
+						<button type="button" class="mobile-row mobile-row--btn" @click="on_toggle_theme">
+							<!-- 通用主题图标：半填充对比圆（不绑定具体明暗形态） -->
+							<svg class="row-icon theme-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+								<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+								<path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
+							</svg>
+							<span class="row-label">{{ style_mode ? $t('theme.toLight') : $t('theme.toDark') }}</span>
+							<span class="row-value">{{ style_mode ? $t('theme.dark') : $t('theme.light') }}</span>
+						</button>
+					</div>
+
 					<div class="mobile-section-label">{{ $t('appSettings.language') }}</div>
 					<div class="mobile-group">
 						<div class="mobile-row mobile-row--field">
@@ -155,7 +175,6 @@ onUnmounted(stop_capture);
 								/>
 							</el-select>
 						</div>
-						<p class="mobile-hint">{{ $t('appSettings.languageHint') }}</p>
 					</div>
 
 					<div class="mobile-section-label">{{ $t('appSettings.backup') }}</div>
@@ -165,86 +184,85 @@ onUnmounted(stop_capture);
 		</template>
 
 		<template v-else>
-		<div class="panel-title">{{ $t('appSettings.title') }}</div>
-		<!-- P2-8：阅读统计（本地聚合） -->
-		<div class="section-label">{{ $t('appSettings.stats') }}</div>
-		<div class="stats-box">
-			<div class="stat-row">
-				<span class="stat-label">{{ $t('appSettings.todayReading') }}</span>
-				<span class="stat-value">{{ stats_store.today_label }}</span>
+			<div class="panel-title">{{ $t('appSettings.title') }}</div>
+			<!-- P2-8：阅读统计（本地聚合） -->
+			<div class="section-label">{{ $t('appSettings.stats') }}</div>
+			<div class="stats-box">
+				<div class="stat-row">
+					<span class="stat-label">{{ $t('appSettings.todayReading') }}</span>
+					<span class="stat-value">{{ stats_store.today_label }}</span>
+				</div>
+				<div class="stat-row">
+					<span class="stat-label">{{ $t('appSettings.totalReading') }}</span>
+					<span class="stat-value">{{ stats_store.total_label }}</span>
+				</div>
+				<div v-if="novel_store.isopen" class="stat-row">
+					<span class="stat-label">{{ novel_store.name }} · {{ $t('common.progressSuffix') }}</span>
+					<span class="stat-value">{{ novel_store.progress_pct }}%</span>
+				</div>
 			</div>
-			<div class="stat-row">
-				<span class="stat-label">{{ $t('appSettings.totalReading') }}</span>
-				<span class="stat-value">{{ stats_store.total_label }}</span>
+			<div class="section-label">{{ $t('appSettings.typography') }}</div>
+			<div class="drawer-entry">
+				<button
+					class="entry-btn"
+					@click="
+						reader_store.set_settings_open(true);
+						close_secondary_if_overlay();
+					"
+				>
+					<el-icon size="14"><Setting /></el-icon>
+					<span>{{ $t('appSettings.openReadingDrawer') }}</span>
+				</button>
 			</div>
-			<div v-if="novel_store.isopen" class="stat-row">
-				<span class="stat-label">{{ novel_store.name }} · {{ $t('common.progressSuffix') }}</span>
-				<span class="stat-value">{{ novel_store.progress_pct }}%</span>
-			</div>
-		</div>
-		<div class="section-label">{{ $t('appSettings.typography') }}</div>
-		<div class="drawer-entry">
-			<button
-				class="entry-btn"
-				@click="
-					reader_store.set_settings_open(true);
-					close_secondary_if_overlay();
-				"
-			>
-				<el-icon size="14"><Setting /></el-icon>
-				<span>{{ $t('appSettings.openReadingDrawer') }}</span>
-			</button>
-		</div>
-		<!-- P2-10：快捷键自定义（仅桌面） -->
-		<template v-if="platform_features.desktopHotkeys">
-		<div class="section-label">
-			{{ $t('appSettings.hotkeys') }}
-			<button v-if="hotkey_rows.some((r) => r.overridden)" class="reset-all" @click="reset_all">
-				{{ $t('appSettings.resetAllHotkeys') }}
-			</button>
-		</div>
-		<div class="hotkey-box">
-			<div v-if="conflicts.length > 0" class="hotkey-conflict">
-				<el-icon size="13"><Warning /></el-icon>
-				<span>{{ $t('appSettings.hotkeyConflict', { count: conflicts.length, detail: conflict_detail }) }}</span>
-			</div>
-			<div v-for="row in hotkey_rows" :key="row.id" class="hotkey-row">
-				<span class="hk-label">{{ hotkey_label(row.id, row.label) }}</span>
-				<span class="hk-actions">
-					<button
-						class="hk-keys clickable"
-						:class="{ capturing: capturing_id === row.id, custom: row.overridden }"
-						:title="capturing_id === row.id ? $t('appSettings.captureKeysTitle') : $t('appSettings.editKeysTitle')"
-						@click="capturing_id === row.id ? stop_capture() : start_capture(row.id)"
-					>
-						{{ capturing_id === row.id ? $t('appSettings.captureKeys') : format_combo(row.combo) }}
+			<!-- P2-10：快捷键自定义（仅桌面） -->
+			<template v-if="platform_features.desktopHotkeys">
+				<div class="section-label">
+					{{ $t('appSettings.hotkeys') }}
+					<button v-if="hotkey_rows.some((r) => r.overridden)" class="reset-all" @click="reset_all">
+						{{ $t('appSettings.resetAllHotkeys') }}
 					</button>
-					<button
-						v-if="row.overridden"
-						class="hk-reset"
-						:title="$t('appSettings.resetHotkey')"
-						@click="reset_one(row.id)"
-					>
-						↺
-					</button>
-				</span>
+				</div>
+				<div class="hotkey-box">
+					<div v-if="conflicts.length > 0" class="hotkey-conflict">
+						<el-icon size="13"><Warning /></el-icon>
+						<span>{{ $t('appSettings.hotkeyConflict', { count: conflicts.length, detail: conflict_detail }) }}</span>
+					</div>
+					<div v-for="row in hotkey_rows" :key="row.id" class="hotkey-row">
+						<span class="hk-label">{{ hotkey_label(row.id, row.label) }}</span>
+						<span class="hk-actions">
+							<button
+								class="hk-keys clickable"
+								:class="{ capturing: capturing_id === row.id, custom: row.overridden }"
+								:title="capturing_id === row.id ? $t('appSettings.captureKeysTitle') : $t('appSettings.editKeysTitle')"
+								@click="capturing_id === row.id ? stop_capture() : start_capture(row.id)"
+							>
+								{{ capturing_id === row.id ? $t('appSettings.captureKeys') : format_combo(row.combo) }}
+							</button>
+							<button
+								v-if="row.overridden"
+								class="hk-reset"
+								:title="$t('appSettings.resetHotkey')"
+								@click="reset_one(row.id)"
+							>
+								↺
+							</button>
+						</span>
+					</div>
+					<div class="hotkey-note">{{ $t('appSettings.hotkeyNote') }}</div>
+				</div>
+			</template>
+			<div class="section-label">{{ $t('appSettings.language') }}</div>
+			<div class="locale-box">
+				<el-select
+					:model-value="locale_store.locale"
+					class="locale-select"
+					@change="on_locale_change($event as AppLocale)"
+				>
+					<el-option v-for="opt in language_options" :key="opt.value" :label="$t(opt.labelKey)" :value="opt.value" />
+				</el-select>
 			</div>
-			<div class="hotkey-note">{{ $t('appSettings.hotkeyNote') }}</div>
-		</div>
-		</template>
-		<div class="section-label">{{ $t('appSettings.language') }}</div>
-		<div class="locale-box">
-			<el-select
-				:model-value="locale_store.locale"
-				class="locale-select"
-				@change="on_locale_change($event as AppLocale)"
-			>
-				<el-option v-for="opt in language_options" :key="opt.value" :label="$t(opt.labelKey)" :value="opt.value" />
-			</el-select>
-			<div class="locale-hint">{{ $t('appSettings.languageHint') }}</div>
-		</div>
-		<div class="section-label">{{ $t('appSettings.backup') }}</div>
-		<Toolbox />
+			<div class="section-label">{{ $t('appSettings.backup') }}</div>
+			<Toolbox />
 		</template>
 	</div>
 </template>
@@ -446,14 +464,6 @@ onUnmounted(stop_capture);
 		.locale-select {
 			width: 100%;
 		}
-
-		.locale-hint {
-			margin-top: 6px;
-			font-size: 11px;
-			color: var(--text-color1);
-			opacity: 0.75;
-			line-height: 1.45;
-		}
 	}
 }
 
@@ -576,15 +586,6 @@ onUnmounted(stop_capture);
 		:deep(.el-select__wrapper) {
 			min-height: 32px;
 		}
-	}
-
-	.mobile-hint {
-		margin: 0;
-		padding: 6px 12px 10px;
-		font-size: 11px;
-		line-height: 1.5;
-		color: var(--text-color1);
-		border-top: 1px solid var(--border-subtle);
 	}
 }
 </style>

@@ -3,9 +3,10 @@ import { ComputedRef, Ref, computed, nextTick, onMounted, ref, watch } from 'vue
 import { useI18n } from 'vue-i18n';
 import { useNovelStore } from '../../store/novel';
 import { close_secondary_if_overlay } from '../../composables/useOverlayNavigation';
+import { useAppShell } from '../../composables/useAppShell';
 import { CataItem } from '../../api/novel';
-import { ElInput } from 'element-plus';
-import { Aim } from '@element-plus/icons-vue';
+import { ElIcon, ElInput } from 'element-plus';
+import { Aim, Search, ArrowUp } from '@element-plus/icons-vue';
 
 // P1-2：目录体验 —— 单击跳转、当前章高亮、「定位当前」、大目录虚拟滚动
 // 章节数超过阈值启用虚拟列表（windowing），万章级目录滚动不卡死
@@ -16,8 +17,28 @@ const ITEM_H = 38;
 const OVERSCAN = 10;
 
 useI18n();
+const { isMobile } = useAppShell();
 const search_input = ref('');
 const novel_store = useNovelStore();
+
+// 移动端：章节搜索默认收起为图标，点击后展开输入框（目录页更清爽）
+const mobile_search_open = ref(false);
+const search_field = ref<InstanceType<typeof ElInput> | null>(null);
+
+async function open_mobile_search() {
+	mobile_search_open.value = true;
+	await nextTick();
+	search_field.value?.focus();
+}
+
+function close_mobile_search() {
+	mobile_search_open.value = false;
+	// 收起即退出搜索态：清空关键词，恢复完整目录并回到当前章
+	if (search_input.value) {
+		search_input.value = '';
+		search_fun();
+	}
+}
 
 // 过滤后的目录（computed 依赖 cata 与搜索词，打开书 / 搜索均自动更新）
 const show_novel_cata = computed(() => {
@@ -71,6 +92,7 @@ const is_current = (item: CataItem) => novel_store.cur_ch_idx === item.idx;
 
 // 「定位当前」：把当前章滚到可视区中部。
 // 虚拟模式按固定行高换算 scrollTop（scrollToIndex）；非虚拟模式用 scrollIntoView。
+// 定位后让当前章短促高亮一次，即使无需滚动也有可见反馈。
 function locate_current() {
 	const list = show_novel_cata.value;
 	if (!list.length) return;
@@ -87,6 +109,13 @@ function locate_current() {
 			viewport.value?.querySelector<HTMLElement>('.panel-item.is-active')?.scrollIntoView({ block: 'center' });
 		});
 	}
+	void nextTick().then(() => {
+		const active = viewport.value?.querySelector<HTMLElement>('.panel-item.is-active');
+		if (!active) return;
+		active.classList.remove('locate-flash');
+		void active.offsetWidth; // 重启动画
+		active.classList.add('locate-flash');
+	});
 }
 
 // 打开书 / 章节变化 / 目录更新后自动跟随当前章（仅在未搜索过滤时）
@@ -117,14 +146,36 @@ function search_fun() {
 				<span>{{ $t('catalogue.locateNow') }}</span>
 			</button>
 		</div>
-		<div class="panel-search">
+		<!-- 移动端：搜索收起为图标（点击展开），定位当前收进同一工具条；桌面端保持原样 -->
+		<div v-if="isMobile && !mobile_search_open" class="mobile-tools">
+			<button
+				class="tool-btn"
+				:class="{ 'has-query': !!search_input }"
+				:title="$t('catalogue.searchChapter')"
+				@click="open_mobile_search"
+			>
+				<el-icon size="18"><Search /></el-icon>
+			</button>
+			<button class="tool-btn" :title="$t('catalogue.locateCurrent')" @click="locate_current">
+				<el-icon size="18"><Aim /></el-icon>
+			</button>
+			<span v-if="search_input" class="query-chip" @click="close_mobile_search">
+				{{ search_input }}
+				<el-icon size="12"><ArrowUp /></el-icon>
+			</span>
+		</div>
+		<div v-else class="panel-search">
 			<el-input
+				ref="search_field"
 				v-model="search_input"
 				class="panel-search-input"
 				:placeholder="$t('catalogue.searchChapter')"
 				clearable
 				@input="search_fun"
 			/>
+			<button v-if="isMobile" class="collapse-btn" :title="$t('common.close')" @click="close_mobile_search">
+				<el-icon size="14"><ArrowUp /></el-icon>
+			</button>
 		</div>
 		<div class="panel-list cata-list" ref="viewport" @scroll="on_viewport_scroll">
 			<!-- 虚拟模式：占位总高 + 绝对定位窗口切片 -->
@@ -187,6 +238,99 @@ function search_fun() {
 			color: var(--text-color);
 		}
 	}
+
+	// 移动端工具条：章节搜索收为图标（点击展开输入框），「定位当前」并列其右
+	.mobile-tools {
+		flex-shrink: 0;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 2px 12px 12px;
+
+		.tool-btn {
+			flex-shrink: 0;
+			width: 40px;
+			height: 36px;
+			border: 1px solid var(--border-color);
+			border-radius: var(--radius-sm);
+			background: var(--surface-raised);
+			color: var(--text-color1);
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			cursor: pointer;
+			transition:
+				background-color 0.15s var(--ease),
+				color 0.15s var(--ease),
+				border-color 0.15s var(--ease);
+
+			&:active {
+				background: var(--hover-color);
+				color: var(--text-color);
+			}
+
+			&.has-query {
+				border-color: color-mix(in srgb, var(--accent) 55%, var(--border-color));
+				color: var(--accent-strong);
+			}
+		}
+
+		.query-chip {
+			min-width: 0;
+			display: inline-flex;
+			align-items: center;
+			gap: 5px;
+			max-width: 62%;
+			height: 30px;
+			padding: 0 12px;
+			border-radius: 999px;
+			background: var(--active-color);
+			color: var(--accent-strong);
+			font-size: 12px;
+			cursor: pointer;
+			overflow: hidden;
+			white-space: nowrap;
+			text-overflow: ellipsis;
+
+			&:active {
+				opacity: 0.8;
+			}
+		}
+	}
+
+	// 展开态：输入框 + 收起按钮（移动端）；桌面端仅输入框
+	.panel-search {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+
+		.panel-search-input {
+			flex: 1;
+			min-width: 0;
+		}
+
+		.collapse-btn {
+			flex-shrink: 0;
+			width: 36px;
+			height: 36px;
+			border: 1px solid var(--border-color);
+			border-radius: var(--radius-sm);
+			background: var(--surface-raised);
+			color: var(--text-color1);
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			cursor: pointer;
+			transition:
+				background-color 0.15s var(--ease),
+				color 0.15s var(--ease);
+
+			&:active {
+				background: var(--hover-color);
+				color: var(--text-color);
+			}
+		}
+	}
 }
 
 // 虚拟滚动要求固定行高：覆盖 .panel-item 的 min-height，统一 34px + 2px 上下 margin
@@ -212,5 +356,20 @@ function search_fun() {
 	position: absolute;
 	left: 0;
 	right: 0;
+}
+
+// 「定位当前」点击后的短促高亮反馈（当前章已有底色，用描边光晕才可见）
+.panel-item.locate-flash {
+	animation: locate-flash 0.9s var(--ease);
+}
+
+@keyframes locate-flash {
+	0%,
+	55% {
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent);
+	}
+	100% {
+		box-shadow: 0 0 0 0 transparent;
+	}
 }
 </style>

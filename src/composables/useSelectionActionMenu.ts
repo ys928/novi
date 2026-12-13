@@ -56,6 +56,25 @@ export function useSelectionActionMenu(getContentRoot: () => HTMLElement | null)
 		if (visible.value) hide();
 	}
 
+	// 触屏（安卓 / iOS）：长按选词或拖动选择手柄期间隐藏菜单，松手后选区稳定再弹出
+	function onTouchStart(e: TouchEvent) {
+		if (menuRef.value?.contains(e.target as Node)) return;
+		const root = getContentRoot();
+		if (root?.contains(e.target as Node)) {
+			selectingInReader = true;
+			hide();
+		}
+	}
+
+	function onTouchEnd() {
+		if (!selectingInReader) return;
+		selectingInReader = false;
+		// 原生选区在 touchend 之后才稳定，双 rAF 再读一次
+		requestAnimationFrame(() => {
+			requestAnimationFrame(() => showIfSelectionDone());
+		});
+	}
+
 	function onMouseUp(e: MouseEvent) {
 		if (e.button !== 0) return;
 		const endedInReader = selectingInReader;
@@ -83,6 +102,8 @@ export function useSelectionActionMenu(getContentRoot: () => HTMLElement | null)
 	onMounted(() => {
 		document.addEventListener('mousedown', onMouseDown, true);
 		document.addEventListener('mouseup', onMouseUp, true);
+		document.addEventListener('touchstart', onTouchStart, true);
+		document.addEventListener('touchend', onTouchEnd, true);
 		document.addEventListener('selectionchange', onSelectionChange);
 		document.addEventListener('scroll', onScroll, true);
 	});
@@ -90,6 +111,8 @@ export function useSelectionActionMenu(getContentRoot: () => HTMLElement | null)
 	onUnmounted(() => {
 		document.removeEventListener('mousedown', onMouseDown, true);
 		document.removeEventListener('mouseup', onMouseUp, true);
+		document.removeEventListener('touchstart', onTouchStart, true);
+		document.removeEventListener('touchend', onTouchEnd, true);
 		document.removeEventListener('selectionchange', onSelectionChange);
 		document.removeEventListener('scroll', onScroll, true);
 	});
