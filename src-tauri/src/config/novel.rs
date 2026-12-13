@@ -777,14 +777,21 @@ pub fn book_id_for_path(path: &str) -> Option<String> {
 
 /// 检查书库中每个记录的文件是否仍然存在，更新 `path_missing` 标记并返回全量记录。
 /// 历史面板打开时调用一次；文件移动后由此引导重定位（M7）。
+/// 仅当有记录的存在性标记实际变化时才落盘，避免每次打开面板都全量重写配置。
 #[tauri::command(async)]
 pub fn cfg_nov_check_missing() -> Vec<NovelInfo> {
-    with_config(|cfg| {
-        for rec in cfg.record.iter_mut() {
-            rec.path_missing = !std::path::Path::new(&rec.path).exists();
-        }
-        cfg.record.clone()
-    })
+    let needs_update = get_config().record.iter().any(|rec| {
+        let missing = !std::path::Path::new(&rec.path).exists();
+        rec.path_missing != missing
+    });
+    if needs_update {
+        with_config(|cfg| {
+            for rec in cfg.record.iter_mut() {
+                rec.path_missing = !std::path::Path::new(&rec.path).exists();
+            }
+        });
+    }
+    get_config().record
 }
 
 /// 重定位：把 `book_id` 对应记录指向新路径（文件移动 / 改名后找回进度与书签）。
