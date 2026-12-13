@@ -11,6 +11,7 @@ import { useCursorStore } from '../store/cursor';
 import { useLayoutStore, NavTab } from '../store/layout';
 import { useNovelStore } from '../store/novel';
 import { ElIcon } from 'element-plus';
+import { platform_features } from '../platform/features';
 import {
 	Reading,
 	Compass,
@@ -67,6 +68,7 @@ function on_document_mousemove(e: MouseEvent) {
 }
 
 onMounted(() => {
+	if (!platform_features.sidebarResize) return;
 	document.addEventListener('mousedown', on_document_mousedown);
 	document.addEventListener('mouseup', on_document_mouseup);
 	document.addEventListener('mousemove', on_document_mousemove);
@@ -84,6 +86,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+	if (!platform_features.sidebarResize) return;
 	document.removeEventListener('mousedown', on_document_mousedown);
 	document.removeEventListener('mouseup', on_document_mouseup);
 	document.removeEventListener('mousemove', on_document_mousemove);
@@ -212,7 +215,12 @@ watch(
 			<Catalogue v-else-if="layout_store.navTab === 'toc'" />
 			<FindPanel v-else-if="layout_store.navTab === 'find'" />
 		</div>
-		<div v-show="layout_store.secondaryOpen" class="divid_line" ref="div_divid_line" />
+		<div
+			v-if="platform_features.sidebarResize"
+			v-show="layout_store.secondaryOpen"
+			class="divid_line"
+			ref="div_divid_line"
+		/>
 	</div>
 </template>
 

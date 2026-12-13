@@ -166,7 +166,11 @@ onUnmounted(() => {
 
 <template>
 	<el-config-provider :locale="element_locale">
-	<div class="MainWindow" :style="{ cursor: cursor_store.style }">
+	<div
+		class="MainWindow"
+		:class="{ 'mobile-shell': !platform_features.windowChrome }"
+		:style="{ cursor: cursor_store.style }"
+	>
 		<!-- P1-3：专注模式下 TopBar / 左侧导航随顶部热区悬停短暂显示 -->
 		<TopBar v-show="chrome_top" />
 		<div class="MainPanel">
@@ -198,6 +202,13 @@ onUnmounted(() => {
 	background: var(--base-bgc);
 	overflow: hidden;
 	user-select: none;
+
+	&.mobile-shell {
+		height: 100dvh;
+		padding-top: env(safe-area-inset-top, 0px);
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+		box-sizing: border-box;
+	}
 
 	.MainPanel {
 		flex: 1;

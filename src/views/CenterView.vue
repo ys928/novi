@@ -159,7 +159,7 @@ onUnmounted(() => {
 				<View v-else />
 			</div>
 		</div>
-		<ShowInfo v-show="show_store.show_prompt" />
+		<ShowInfo v-show="show_store.show_prompt" @open-book="() => open_imported_paths()" />
 	</div>
 </template>
 

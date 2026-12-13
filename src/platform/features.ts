@@ -10,4 +10,8 @@ export const platform_features = {
 	desktopHotkeys: !is_mobile_tauri(),
 	/** 拖拽文件进窗口 */
 	fileDrop: !is_mobile_tauri(),
+	/** 专注 / 阅读态下悬停热区唤出顶栏与底栏 */
+	chromeAutohide: !is_mobile_tauri(),
+	/** 左侧二级面板拖宽分割线 */
+	sidebarResize: !is_mobile_tauri(),
 } as const;

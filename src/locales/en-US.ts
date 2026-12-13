@@ -296,6 +296,8 @@ export default {
 		closeBook: 'Close book',
 		prevPage: 'Previous page',
 		nextPage: 'Next page',
+		mobileHint: 'Import TXT or EPUB from the shelf on the left, or tap below to pick a file.',
+		mobileOpen: 'Choose a book',
 	},
 	reader: {
 		pagesRemaining: '{n} pages left',

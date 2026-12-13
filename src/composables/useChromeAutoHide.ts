@@ -1,6 +1,7 @@
 import { computed, ref, watch } from 'vue';
 import { useLayoutStore } from '../store/layout';
 import { useNovelStore } from '../store/novel';
+import { platform_features } from '../platform/features';
 
 // P1-3 / P1-6：chrome 悬停唤出与低干扰交互
 // - 专注模式：始终隐藏 TopBar / 左侧导航 / 底部控制条，顶 / 底热区悬停短暂唤出
@@ -44,7 +45,11 @@ export function useChromeAutoHide() {
 	const novel_store = useNovelStore();
 
 	// 自动隐藏生效条件：专注模式，或（开启偏好且正在阅读）
-	const autohide_active = computed(() => layout_store.focusMode || (layout_store.chromeAutoHide && novel_store.isopen));
+	const autohide_active = computed(
+		() =>
+			platform_features.chromeAutohide &&
+			(layout_store.focusMode || (layout_store.chromeAutoHide && novel_store.isopen)),
+	);
 
 	if (!installed) {
 		installed = true;
