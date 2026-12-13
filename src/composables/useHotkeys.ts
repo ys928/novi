@@ -5,7 +5,8 @@ import { getCurrentScope, onScopeDispose } from 'vue';
 //   不因组件挂载顺序失效（后注册的同 id 定义覆盖先注册的）
 // - 输入框 / 文本域 / 对话框内不劫持
 // - 修饰键精确匹配：Ctrl+F 不会误触 Shift+Ctrl+F
-// - 设置页可展示只读键位表（DEFAULT_HOTKEY_TABLE）与冲突提示（detect_hotkey_conflicts）
+// - 设置页可展示键位表（list_hotkeys，文案经 resolveHotkeyLabel 走 i18n）
+//   与冲突提示（detect_hotkey_conflicts）
 
 export type HotkeyCombo = {
 	/** 键名：'f' / 'ArrowLeft' / ' '（空格）/ ',' / 'F11' / 'Escape' */
@@ -203,21 +204,6 @@ export function useHotkeys() {
 export function unregister_hotkey(id: string) {
 	registry.delete(id);
 }
-
-/** 设置页展示用：默认键位表（只读） */
-export const DEFAULT_HOTKEY_TABLE: Array<{ keys: string; label: string }> = [
-	{ keys: '← / →', label: '翻页（上一页 / 下一页）' },
-	{ keys: '↑ / ↓', label: '上下滚动' },
-	{ keys: 'Space', label: '下一页' },
-	{ keys: 'Ctrl+O', label: '打开 / 导入书籍' },
-	{ keys: 'Ctrl+X', label: '关闭当前书籍' },
-	{ keys: 'Ctrl+F', label: '正文搜索' },
-	{ keys: 'Ctrl+B', label: '在当前位置添加书签' },
-	{ keys: 'Ctrl+J', label: '目录面板' },
-	{ keys: 'Ctrl+,', label: '阅读设置' },
-	{ keys: 'F11', label: '全屏切换' },
-	{ keys: 'Esc', label: '关闭抽屉 / 退出专注' },
-];
 
 /** 设置页展示用：检测注册表中同一键位的重复定义（按生效组合，含用户覆盖，冲突提示） */
 export function detect_hotkey_conflicts(): Array<{ keys: string; ids: string[] }> {
