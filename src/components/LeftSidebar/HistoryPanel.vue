@@ -7,7 +7,17 @@ import { useLayoutStore } from '../../store/layout';
 import { useLibraryStore } from '../../store/library';
 import { useLocaleStore } from '../../store/locale';
 import { Novel, LibraryRecord } from '../../api/novel';
-import { ElScrollbar, ElInput, ElSelect, ElOption, ElMessage, ElDialog, ElButton, ElMessageBox, ElIcon } from 'element-plus';
+import {
+	ElScrollbar,
+	ElInput,
+	ElSelect,
+	ElOption,
+	ElMessage,
+	ElDialog,
+	ElButton,
+	ElMessageBox,
+	ElIcon,
+} from 'element-plus';
 import { ArrowLeft, Grid, List } from '@element-plus/icons-vue';
 import * as dialog from '../../platform/dialog';
 import { import_to_library, import_result_message } from '../../composables/useBookImport';
@@ -40,12 +50,8 @@ const library_store = useLibraryStore();
 
 // P0-3：同一份数据源在「书架」与「历史」两种语境下复用（仅标题与空态文案不同）
 const props = withDefaults(defineProps<{ variant?: 'shelf' | 'history' }>(), { variant: 'history' });
-const panel_title = computed(() =>
-	props.variant === 'shelf' ? t('library.shelf') : t('library.history'),
-);
-const empty_text = computed(() =>
-	props.variant === 'shelf' ? t('library.emptyShelf') : t('library.emptyHistory'),
-);
+const panel_title = computed(() => (props.variant === 'shelf' ? t('library.shelf') : t('library.history')));
+const empty_text = computed(() => (props.variant === 'shelf' ? t('library.emptyShelf') : t('library.emptyHistory')));
 const sort_locale = computed(() => (locale_store.locale === 'zh-CN' ? 'zh-Hans-CN' : 'en'));
 
 const ref_div_history_list = ref() as Ref<HTMLElement>;
@@ -314,9 +320,7 @@ function sync_mobile_overlay_title() {
 	if (!isMobile.value) return;
 	if (select_mode.value) {
 		const n = selected_count.value;
-		mobile_overlay.set_custom_title(
-			n > 0 ? t('library.selectedCount', { n }) : t('library.batchSelectTitle'),
-		);
+		mobile_overlay.set_custom_title(n > 0 ? t('library.selectedCount', { n }) : t('library.batchSelectTitle'));
 	} else {
 		mobile_overlay.set_custom_title(null);
 	}
@@ -497,7 +501,10 @@ function open_tag_from_menu() {
 				<el-icon :size="22"><ArrowLeft /></el-icon>
 			</button>
 		</Teleport>
-		<Teleport v-if="mobile_toolbar_active && mobile_search_open && teleport_toolbar_search" :to="teleport_toolbar_search">
+		<Teleport
+			v-if="mobile_toolbar_active && mobile_search_open && teleport_toolbar_search"
+			:to="teleport_toolbar_search"
+		>
 			<el-input
 				ref="mobile_search_field"
 				v-model="search_input"
@@ -507,253 +514,262 @@ function open_tag_from_menu() {
 			/>
 		</Teleport>
 		<div class="HistoryPanel panel-shell" :class="{ 'is-mobile': isMobile }">
-		<!-- 书架：标题栏承载低频操作；历史：沿用纯标题（移动由全屏 Overlay 顶栏展示） -->
-		<div v-if="!isMobile" class="panel-title" :class="{ 'panel-title--actions': variant === 'shelf' }">
-			<span class="panel-title-text">{{ panel_title }}</span>
-			<template v-if="variant === 'shelf'">
-				<span class="panel-title-rule" aria-hidden="true" />
-				<div class="title-actions">
-					<button
-						type="button"
-						class="title-action"
-						:disabled="importing"
-						:title="$t('library.addToLibrary')"
-						@click="import_books"
-					>
-						{{ importing ? $t('common.importing') : $t('common.import') }}
-					</button>
-					<button
-						type="button"
-						class="title-action"
-						:class="{ active: select_mode }"
-						:title="select_mode ? $t('library.exitBatch') : $t('library.batchManage')"
-						@click="toggle_manage_mode"
-					>
-						{{ select_mode ? $t('common.done') : $t('common.manage') }}
-					</button>
-				</div>
-			</template>
-		</div>
-		<div v-if="!isMobile" class="panel-search" :class="{ 'panel-search--tight': variant === 'shelf' }">
-			<el-input
-				v-model="search_input"
-				class="panel-search-input"
-				:placeholder="$t('library.searchPlaceholder')"
-				clearable
-			/>
-		</div>
-		<!-- 历史记录：导入仍用主按钮；书架入口已移到标题栏 -->
-		<div v-if="!isMobile && variant !== 'shelf'" class="panel-import">
-			<button class="import-btn" :disabled="importing" :title="$t('library.addFiles')" @click="import_books">
-				{{ importing ? $t('common.importing') : $t('common.import') }}
-			</button>
-		</div>
-		<!-- 书架 · 管理模式：替换整理条，操作贴近列表 -->
-		<div v-if="select_mode && (variant === 'shelf' || isMobile)" class="manage-bar" :class="{ 'manage-bar--mobile': isMobile }">
-			<template v-if="selected_count > 0">
-				<button type="button" class="batch-btn safe" @click="batch_remove">
-					{{ $t('library.removeSelected', { n: selected_count }) }}
-				</button>
-				<button type="button" class="batch-btn danger" @click="batch_delete_files">
-					{{ $t('library.deleteFiles') }}
-				</button>
-			</template>
-			<span v-else class="batch-hint">{{ isMobile ? $t('library.mobileBatchHint') : $t('library.batchHint') }}</span>
-			<button v-if="!isMobile" type="button" class="batch-btn ghost" @click="exit_select_mode">{{ $t('common.cancel') }}</button>
-		</div>
-		<!-- 书架 · 浏览模式：单行整理 + 标签仅在需要时出现 -->
-		<div v-else-if="variant === 'shelf' && !isMobile" class="shelf-meta">
-			<div class="shelf-meta-row">
-				<span class="meta-label">{{ $t('library.sort') }}</span>
-				<el-select v-model="library_store.sort" class="panel-sort-select panel-sort-select--compact meta-sort">
-					<el-option :label="$t('library.sortRecent')" value="recent" />
-					<el-option :label="$t('library.sortTitle')" value="title" />
-					<el-option :label="$t('library.sortProgress')" value="progress" />
-				</el-select>
-				<div class="view-toggle" role="group" :aria-label="$t('library.viewToggle')">
-					<button
-						type="button"
-						class="seg-btn"
-						:class="{ active: view_mode === 'list' }"
-						:title="$t('library.listView')"
-						@click="library_store.viewMode = 'list'"
-					>
-						<el-icon :size="14"><List /></el-icon>
-						<span>{{ $t('library.listShort') }}</span>
-					</button>
-					<button
-						type="button"
-						class="seg-btn"
-						:class="{ active: view_mode === 'grid' }"
-						:title="$t('library.gridView')"
-						@click="library_store.viewMode = 'grid'"
-					>
-						<el-icon :size="14"><Grid /></el-icon>
-						<span>{{ $t('library.gridShort') }}</span>
-					</button>
-				</div>
-			</div>
-			<div v-if="all_tags.length > 0" class="tag-filter tag-filter--scroll">
-				<span class="meta-label tag-label">{{ $t('library.tags') }}</span>
-				<div class="tag-scroll">
-					<button class="tag-chip" :class="{ on: filter_tag === '' }" @click="library_store.filterTag = ''">
-						{{ $t('common.all') }}
-					</button>
-					<button
-						v-for="tag in all_tags"
-						:key="tag"
-						class="tag-chip"
-						:class="{ on: filter_tag === tag }"
-						@click="library_store.filterTag = filter_tag === tag ? '' : tag"
-					>
-						{{ tag }}
-					</button>
-				</div>
-			</div>
-		</div>
-		<div v-if="isMobile && variant === 'shelf' && all_tags.length > 0 && !select_mode" class="shelf-meta shelf-meta--mobile">
-			<div class="tag-filter tag-filter--scroll">
-				<div class="tag-scroll">
-					<button class="tag-chip" :class="{ on: filter_tag === '' }" @click="library_store.filterTag = ''">
-						{{ $t('common.all') }}
-					</button>
-					<button
-						v-for="tag in all_tags"
-						:key="tag"
-						class="tag-chip"
-						:class="{ on: filter_tag === tag }"
-						@click="library_store.filterTag = filter_tag === tag ? '' : tag"
-					>
-						{{ tag }}
-					</button>
-				</div>
-			</div>
-		</div>
-		<div class="panel-list">
-			<el-scrollbar>
-				<!-- P2-3：网格视图（封面 + 作者 + 进度） -->
-				<div v-if="variant === 'shelf' && view_mode === 'grid'" ref="ref_div_history_list" class="grid-list">
-					<div
-						v-for="item in visible_records"
-						:key="item.book_id"
-						class="grid-item"
-						:class="{
-							'is-active': novel_store.path === item.path,
-							'is-selected': select_mode && selected_ids.has(item.book_id),
-						}"
-						data-record="1"
-						:data-book-id="item.book_id"
-						:title="item.name + (item.author ? ' · ' + item.author : '')"
-						@click="on_item_click(item)"
-						@dblclick="!isMobile && dclick_novel(item)"
-						@touchstart.passive="on_item_touch_start(item)"
-						@touchend="clear_long_press"
-						@touchmove="clear_long_press"
-						@touchcancel="clear_long_press"
-					>
-						<span v-if="select_mode" class="sel-dot" :class="{ on: selected_ids.has(item.book_id) }" />
-						<div class="cover">
-							<img v-if="covers[item.book_id]" :src="covers[item.book_id]" alt="" draggable="false">
-							<div v-else class="cover-fallback" :style="cover_style(item)">
-								<span class="fb-char">{{ item.name.slice(0, 1) }}</span>
-								<span class="fb-name">{{ item.name }}</span>
-							</div>
-							<span class="fmt-badge" :class="item.format">{{ item.format === 'epub' ? 'EPUB' : 'TXT' }}</span>
-						</div>
-						<div class="g-name">{{ item.name }}</div>
-						<div class="g-author">{{ item.author || $t('common.unknownAuthor') }}</div>
-						<div v-if="(item.tags ?? []).length" class="g-tags">
-							<span v-for="book_tag in item.tags!.slice(0, 2)" :key="book_tag" class="mini-tag">{{ book_tag }}</span>
-						</div>
-						<div v-if="item.progress_pct != null && item.progress_pct > 0" class="item-progress">
-							<div class="bar"><div class="fill" :style="{ width: item.progress_pct + '%' }" /></div>
-							<span class="pct">{{ item.progress_pct }}%</span>
-						</div>
+			<!-- 书架：标题栏承载低频操作；历史：沿用纯标题（移动由全屏 Overlay 顶栏展示） -->
+			<div v-if="!isMobile" class="panel-title" :class="{ 'panel-title--actions': variant === 'shelf' }">
+				<span class="panel-title-text">{{ panel_title }}</span>
+				<template v-if="variant === 'shelf'">
+					<span class="panel-title-rule" aria-hidden="true" />
+					<div class="title-actions">
+						<button
+							type="button"
+							class="title-action"
+							:disabled="importing"
+							:title="$t('library.addToLibrary')"
+							@click="import_books"
+						>
+							{{ importing ? $t('common.importing') : $t('common.import') }}
+						</button>
+						<button
+							type="button"
+							class="title-action"
+							:class="{ active: select_mode }"
+							:title="select_mode ? $t('library.exitBatch') : $t('library.batchManage')"
+							@click="toggle_manage_mode"
+						>
+							{{ select_mode ? $t('common.done') : $t('common.manage') }}
+						</button>
 					</div>
-					<div v-if="visible_records.length === 0" class="panel-empty">{{ empty_text }}</div>
-				</div>
-				<!-- 列表视图（历史面板沿用） -->
-				<div v-else ref="ref_div_history_list">
-					<div
-						v-for="item in visible_records"
-						:key="item.book_id"
-						class="panel-item"
-						:class="{
-							'is-active': novel_store.path === item.path,
-							'is-selected': select_mode && selected_ids.has(item.book_id),
-						}"
-						data-record="1"
-						:data-book-id="item.book_id"
-						:title="item.name"
-						@click="on_item_click(item)"
-						@dblclick="!isMobile && dclick_novel(item)"
-						@touchstart.passive="on_item_touch_start(item)"
-						@touchend="clear_long_press"
-						@touchmove="clear_long_press"
-						@touchcancel="clear_long_press"
-					>
-						<div class="item-line">
-							<span v-if="select_mode" class="sel-dot" :class="{ on: selected_ids.has(item.book_id) }" />
-							<span class="fmt-badge" :class="item.format">{{ item.format === 'epub' ? 'EPUB' : 'TXT' }}</span>
-							<span class="item-name">{{ item.name }}</span>
-							<span v-if="item.path_missing" class="missing-badge">{{ $t('library.fileMissing') }}</span>
-						</div>
-						<div v-if="variant === 'shelf' && item.author" class="item-author">{{ item.author }}</div>
-						<div v-if="variant === 'shelf' && (item.tags ?? []).length" class="item-tags">
-							<span v-for="book_tag in item.tags!.slice(0, 3)" :key="book_tag" class="mini-tag">{{ book_tag }}</span>
-						</div>
-						<div v-if="item.progress_pct != null && item.progress_pct > 0" class="item-progress">
-							<div class="bar">
-								<div class="fill" :style="{ width: item.progress_pct + '%' }" />
-							</div>
-							<span class="pct">{{ item.progress_pct }}%</span>
-						</div>
-					</div>
-					<div v-if="visible_records.length === 0" class="panel-empty">
-						{{ empty_text }}
-					</div>
-				</div>
-			</el-scrollbar>
-		</div>
-		<div class="ctx-menu" ref="dev_menu" v-show="is_show_menu">
-			<div class="item" @click="relocate_record">{{ $t('library.relocate') }}</div>
-			<div class="item" @click="open_tag_from_menu">{{ $t('library.setTags') }}</div>
-			<div class="item" @click="del_record">{{ $t('library.deleteRecord') }}</div>
-		</div>
-		<!-- P2-4：标签编辑弹窗（多选已有标签 + 新建标签） -->
-		<el-dialog v-model="tag_dialog.visible" width="320" class="tag-dialog">
-			<template #header>
-				<div>{{ $t('library.setTagsDialogTitle', { name: tag_dialog.book_name }) }}</div>
-			</template>
-			<div class="tag-pool">
-				<button
-					v-for="tag in all_tags"
-					:key="tag"
-					class="tag-chip"
-					:class="{ on: tag_dialog.selected.includes(tag) }"
-					@click="toggle_tag(tag)"
-				>
-					{{ tag }}
-				</button>
-				<span v-if="all_tags.length === 0" class="tag-empty">{{ $t('library.noTagsYet') }}</span>
+				</template>
 			</div>
-			<div class="tag-new-row">
+			<div v-if="!isMobile" class="panel-search" :class="{ 'panel-search--tight': variant === 'shelf' }">
 				<el-input
-					v-model="tag_dialog.new_tag"
-					size="small"
-					:placeholder="$t('library.newTagPlaceholder')"
-					maxlength="12"
-					@keyup.enter="add_new_tag"
+					v-model="search_input"
+					class="panel-search-input"
+					:placeholder="$t('library.searchPlaceholder')"
+					clearable
 				/>
-				<el-button size="small" @click="add_new_tag">{{ $t('common.add') }}</el-button>
 			</div>
-			<template #footer>
-				<div class="dialog-footer">
-					<el-button @click="tag_dialog.visible = false">{{ $t('common.cancel') }}</el-button>
-					<el-button type="primary" @click="save_tags">{{ $t('common.save') }}</el-button>
+			<!-- 历史记录：导入仍用主按钮；书架入口已移到标题栏 -->
+			<div v-if="!isMobile && variant !== 'shelf'" class="panel-import">
+				<button class="import-btn" :disabled="importing" :title="$t('library.addFiles')" @click="import_books">
+					{{ importing ? $t('common.importing') : $t('common.import') }}
+				</button>
+			</div>
+			<!-- 书架 · 管理模式：替换整理条，操作贴近列表 -->
+			<div
+				v-if="select_mode && (variant === 'shelf' || isMobile)"
+				class="manage-bar"
+				:class="{ 'manage-bar--mobile': isMobile }"
+			>
+				<template v-if="selected_count > 0">
+					<button type="button" class="batch-btn safe" @click="batch_remove">
+						{{ $t('library.removeSelected', { n: selected_count }) }}
+					</button>
+					<button type="button" class="batch-btn danger" @click="batch_delete_files">
+						{{ $t('library.deleteFiles') }}
+					</button>
+				</template>
+				<span v-else class="batch-hint">{{ isMobile ? $t('library.mobileBatchHint') : $t('library.batchHint') }}</span>
+				<button v-if="!isMobile" type="button" class="batch-btn ghost" @click="exit_select_mode">
+					{{ $t('common.cancel') }}
+				</button>
+			</div>
+			<!-- 书架 · 浏览模式：单行整理 + 标签仅在需要时出现 -->
+			<div v-else-if="variant === 'shelf' && !isMobile" class="shelf-meta">
+				<div class="shelf-meta-row">
+					<span class="meta-label">{{ $t('library.sort') }}</span>
+					<el-select v-model="library_store.sort" class="panel-sort-select panel-sort-select--compact meta-sort">
+						<el-option :label="$t('library.sortRecent')" value="recent" />
+						<el-option :label="$t('library.sortTitle')" value="title" />
+						<el-option :label="$t('library.sortProgress')" value="progress" />
+					</el-select>
+					<div class="view-toggle" role="group" :aria-label="$t('library.viewToggle')">
+						<button
+							type="button"
+							class="seg-btn"
+							:class="{ active: view_mode === 'list' }"
+							:title="$t('library.listView')"
+							@click="library_store.viewMode = 'list'"
+						>
+							<el-icon :size="14"><List /></el-icon>
+							<span>{{ $t('library.listShort') }}</span>
+						</button>
+						<button
+							type="button"
+							class="seg-btn"
+							:class="{ active: view_mode === 'grid' }"
+							:title="$t('library.gridView')"
+							@click="library_store.viewMode = 'grid'"
+						>
+							<el-icon :size="14"><Grid /></el-icon>
+							<span>{{ $t('library.gridShort') }}</span>
+						</button>
+					</div>
 				</div>
-			</template>
-		</el-dialog>
+				<div v-if="all_tags.length > 0" class="tag-filter tag-filter--scroll">
+					<span class="meta-label tag-label">{{ $t('library.tags') }}</span>
+					<div class="tag-scroll">
+						<button class="tag-chip" :class="{ on: filter_tag === '' }" @click="library_store.filterTag = ''">
+							{{ $t('common.all') }}
+						</button>
+						<button
+							v-for="tag in all_tags"
+							:key="tag"
+							class="tag-chip"
+							:class="{ on: filter_tag === tag }"
+							@click="library_store.filterTag = filter_tag === tag ? '' : tag"
+						>
+							{{ tag }}
+						</button>
+					</div>
+				</div>
+			</div>
+			<div
+				v-if="isMobile && variant === 'shelf' && all_tags.length > 0 && !select_mode"
+				class="shelf-meta shelf-meta--mobile"
+			>
+				<div class="tag-filter tag-filter--scroll">
+					<div class="tag-scroll">
+						<button class="tag-chip" :class="{ on: filter_tag === '' }" @click="library_store.filterTag = ''">
+							{{ $t('common.all') }}
+						</button>
+						<button
+							v-for="tag in all_tags"
+							:key="tag"
+							class="tag-chip"
+							:class="{ on: filter_tag === tag }"
+							@click="library_store.filterTag = filter_tag === tag ? '' : tag"
+						>
+							{{ tag }}
+						</button>
+					</div>
+				</div>
+			</div>
+			<div class="panel-list">
+				<el-scrollbar>
+					<!-- P2-3：网格视图（封面 + 作者 + 进度） -->
+					<div v-if="variant === 'shelf' && view_mode === 'grid'" ref="ref_div_history_list" class="grid-list">
+						<div
+							v-for="item in visible_records"
+							:key="item.book_id"
+							class="grid-item"
+							:class="{
+								'is-active': novel_store.path === item.path,
+								'is-selected': select_mode && selected_ids.has(item.book_id),
+							}"
+							data-record="1"
+							:data-book-id="item.book_id"
+							:title="item.name + (item.author ? ' · ' + item.author : '')"
+							@click="on_item_click(item)"
+							@dblclick="!isMobile && dclick_novel(item)"
+							@touchstart.passive="on_item_touch_start(item)"
+							@touchend="clear_long_press"
+							@touchmove="clear_long_press"
+							@touchcancel="clear_long_press"
+						>
+							<span v-if="select_mode" class="sel-dot" :class="{ on: selected_ids.has(item.book_id) }" />
+							<div class="cover">
+								<img v-if="covers[item.book_id]" :src="covers[item.book_id]" alt="" draggable="false" />
+								<div v-else class="cover-fallback" :style="cover_style(item)">
+									<span class="fb-char">{{ item.name.slice(0, 1) }}</span>
+									<span class="fb-name">{{ item.name }}</span>
+								</div>
+								<span class="fmt-badge" :class="item.format">{{ item.format === 'epub' ? 'EPUB' : 'TXT' }}</span>
+							</div>
+							<div class="g-name">{{ item.name }}</div>
+							<div class="g-author">{{ item.author || $t('common.unknownAuthor') }}</div>
+							<div v-if="(item.tags ?? []).length" class="g-tags">
+								<span v-for="book_tag in item.tags!.slice(0, 2)" :key="book_tag" class="mini-tag">{{ book_tag }}</span>
+							</div>
+							<div v-if="item.progress_pct != null && item.progress_pct > 0" class="item-progress">
+								<div class="bar"><div class="fill" :style="{ width: item.progress_pct + '%' }" /></div>
+								<span class="pct">{{ item.progress_pct }}%</span>
+							</div>
+						</div>
+						<div v-if="visible_records.length === 0" class="panel-empty">{{ empty_text }}</div>
+					</div>
+					<!-- 列表视图（历史面板沿用） -->
+					<div v-else ref="ref_div_history_list">
+						<div
+							v-for="item in visible_records"
+							:key="item.book_id"
+							class="panel-item"
+							:class="{
+								'is-active': novel_store.path === item.path,
+								'is-selected': select_mode && selected_ids.has(item.book_id),
+							}"
+							data-record="1"
+							:data-book-id="item.book_id"
+							:title="item.name"
+							@click="on_item_click(item)"
+							@dblclick="!isMobile && dclick_novel(item)"
+							@touchstart.passive="on_item_touch_start(item)"
+							@touchend="clear_long_press"
+							@touchmove="clear_long_press"
+							@touchcancel="clear_long_press"
+						>
+							<div class="item-line">
+								<span v-if="select_mode" class="sel-dot" :class="{ on: selected_ids.has(item.book_id) }" />
+								<span class="fmt-badge" :class="item.format">{{ item.format === 'epub' ? 'EPUB' : 'TXT' }}</span>
+								<span class="item-name">{{ item.name }}</span>
+								<span v-if="item.path_missing" class="missing-badge">{{ $t('library.fileMissing') }}</span>
+							</div>
+							<div v-if="variant === 'shelf' && item.author" class="item-author">{{ item.author }}</div>
+							<div v-if="variant === 'shelf' && (item.tags ?? []).length" class="item-tags">
+								<span v-for="book_tag in item.tags!.slice(0, 3)" :key="book_tag" class="mini-tag">{{ book_tag }}</span>
+							</div>
+							<div v-if="item.progress_pct != null && item.progress_pct > 0" class="item-progress">
+								<div class="bar">
+									<div class="fill" :style="{ width: item.progress_pct + '%' }" />
+								</div>
+								<span class="pct">{{ item.progress_pct }}%</span>
+							</div>
+						</div>
+						<div v-if="visible_records.length === 0" class="panel-empty">
+							{{ empty_text }}
+						</div>
+					</div>
+				</el-scrollbar>
+			</div>
+			<div class="ctx-menu" ref="dev_menu" v-show="is_show_menu">
+				<div class="item" @click="relocate_record">{{ $t('library.relocate') }}</div>
+				<div class="item" @click="open_tag_from_menu">{{ $t('library.setTags') }}</div>
+				<div class="item" @click="del_record">{{ $t('library.deleteRecord') }}</div>
+			</div>
+			<!-- P2-4：标签编辑弹窗（多选已有标签 + 新建标签） -->
+			<el-dialog v-model="tag_dialog.visible" width="320" class="tag-dialog">
+				<template #header>
+					<div>{{ $t('library.setTagsDialogTitle', { name: tag_dialog.book_name }) }}</div>
+				</template>
+				<div class="tag-pool">
+					<button
+						v-for="tag in all_tags"
+						:key="tag"
+						class="tag-chip"
+						:class="{ on: tag_dialog.selected.includes(tag) }"
+						@click="toggle_tag(tag)"
+					>
+						{{ tag }}
+					</button>
+					<span v-if="all_tags.length === 0" class="tag-empty">{{ $t('library.noTagsYet') }}</span>
+				</div>
+				<div class="tag-new-row">
+					<el-input
+						v-model="tag_dialog.new_tag"
+						size="small"
+						:placeholder="$t('library.newTagPlaceholder')"
+						maxlength="12"
+						@keyup.enter="add_new_tag"
+					/>
+					<el-button size="small" @click="add_new_tag">{{ $t('common.add') }}</el-button>
+				</div>
+				<template #footer>
+					<div class="dialog-footer">
+						<el-button @click="tag_dialog.visible = false">{{ $t('common.cancel') }}</el-button>
+						<el-button type="primary" @click="save_tags">{{ $t('common.save') }}</el-button>
+					</div>
+				</template>
+			</el-dialog>
 		</div>
 	</div>
 </template>

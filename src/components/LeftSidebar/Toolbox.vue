@@ -48,9 +48,7 @@ async function import_backup() {
 	try {
 		const count = await Novel.backup_import(selected);
 		library_store.bump();
-		ElMessage.success(
-			count > 0 ? t('backup.importedCount', { count }) : t('backup.importedEmpty'),
-		);
+		ElMessage.success(count > 0 ? t('backup.importedCount', { count }) : t('backup.importedEmpty'));
 	} catch (e) {
 		await dialog.message(String(e), { title: t('backup.importFailed'), kind: 'error' });
 	} finally {

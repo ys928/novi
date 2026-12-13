@@ -7,10 +7,18 @@ defineEmits<{
 <template>
 	<div class="Init_info">
 		<div class="shortcuts">
-			<div class="row"><span class="keys">Ctrl + O</span><span class="desc">{{ $t('shortcutsWelcome.openBook') }}</span></div>
-			<div class="row"><span class="keys">Ctrl + X</span><span class="desc">{{ $t('shortcutsWelcome.closeBook') }}</span></div>
-			<div class="row"><span class="keys">← / ↑</span><span class="desc">{{ $t('shortcutsWelcome.prevPage') }}</span></div>
-			<div class="row"><span class="keys">→ / ↓</span><span class="desc">{{ $t('shortcutsWelcome.nextPage') }}</span></div>
+			<div class="row">
+				<span class="keys">Ctrl + O</span><span class="desc">{{ $t('shortcutsWelcome.openBook') }}</span>
+			</div>
+			<div class="row">
+				<span class="keys">Ctrl + X</span><span class="desc">{{ $t('shortcutsWelcome.closeBook') }}</span>
+			</div>
+			<div class="row">
+				<span class="keys">← / ↑</span><span class="desc">{{ $t('shortcutsWelcome.prevPage') }}</span>
+			</div>
+			<div class="row">
+				<span class="keys">→ / ↓</span><span class="desc">{{ $t('shortcutsWelcome.nextPage') }}</span>
+			</div>
 		</div>
 	</div>
 </template>
@@ -52,6 +60,5 @@ defineEmits<{
 		color: var(--text-color);
 		white-space: nowrap;
 	}
-
 }
 </style>

@@ -255,7 +255,13 @@ function on_confirm_closed() {
 				<el-icon><Document /></el-icon>
 				{{ $t('importFlow.addFiles') }}
 			</button>
-			<button v-if="platform_features.folderImport" type="button" class="pick-btn" :disabled="scanning" @click="add_folders">
+			<button
+				v-if="platform_features.folderImport"
+				type="button"
+				class="pick-btn"
+				:disabled="scanning"
+				@click="add_folders"
+			>
 				<el-icon><FolderOpened /></el-icon>
 				{{ $t('importFlow.addFolder') }}
 			</button>
@@ -285,10 +291,8 @@ function on_confirm_closed() {
 			<div class="dlg-foot">
 				<el-button :disabled="scanning" @click="cancel_all">{{ $t('common.cancel') }}</el-button>
 				<el-button type="primary" :loading="scanning" @click="proceed_from_sources">
-{{
-					$t('importFlow.continue')
-				}}
-</el-button>
+					{{ $t('importFlow.continue') }}
+				</el-button>
 			</div>
 		</template>
 	</el-dialog>
@@ -326,9 +330,7 @@ function on_confirm_closed() {
 			<button type="button" class="pager-btn" :disabled="confirm_page <= 1" @click="confirm_page--">
 				<el-icon><ArrowLeft /></el-icon>
 			</button>
-			<span class="pager-text">{{
-				$t('importFlow.pageOf', { page: confirm_page, total: confirm_total_pages })
-			}}</span>
+			<span class="pager-text">{{ $t('importFlow.pageOf', { page: confirm_page, total: confirm_total_pages }) }}</span>
 			<button type="button" class="pager-btn" :disabled="confirm_page >= confirm_total_pages" @click="confirm_page++">
 				<el-icon><ArrowRight /></el-icon>
 			</button>

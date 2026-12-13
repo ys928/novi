@@ -77,11 +77,7 @@ defineExpose({ quick_add });
 			</span>
 			<span class="bm-content" :title="form.content">{{ form.content }}</span>
 		</div>
-		<el-input
-			:placeholder="$t('reader.bookmarkNoteOptional')"
-			v-model="label"
-			@keyup.enter="on_confirm"
-		/>
+		<el-input :placeholder="$t('reader.bookmarkNoteOptional')" v-model="label" @keyup.enter="on_confirm" />
 		<template #footer>
 			<div class="dialog-footer">
 				<el-button @click="on_cancel">{{ $t('common.cancel') }}</el-button>

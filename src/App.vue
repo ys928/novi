@@ -59,52 +59,52 @@ const { chrome_top, chrome_bottom } = useChromeAutoHide();
 const { register } = useHotkeys();
 
 if (platform_features.desktopHotkeys) {
-register({
-	id: 'global.find',
-	keys: 'Ctrl+F',
-	combo: { key: 'f', ctrl: true },
-	handler: () => {
-		// 开关语义：已处于搜索面板再按收起
-		if (layout_store.navTab === 'find' && layout_store.secondaryOpen) {
-			layout_store.close_secondary();
-		} else {
-			layout_store.open_secondary('find');
-		}
-	},
-});
+	register({
+		id: 'global.find',
+		keys: 'Ctrl+F',
+		combo: { key: 'f', ctrl: true },
+		handler: () => {
+			// 开关语义：已处于搜索面板再按收起
+			if (layout_store.navTab === 'find' && layout_store.secondaryOpen) {
+				layout_store.close_secondary();
+			} else {
+				layout_store.open_secondary('find');
+			}
+		},
+	});
 
-// P2-6：Ctrl+B 改为「在当前位置一键加书签」（弹备注输入框，可留空）；
-// 书签面板从左侧导航栏进入
-register({
-	id: 'global.bookmark-add',
-	keys: 'Ctrl+B',
-	combo: { key: 'b', ctrl: true },
-	handler: () => bookmark_quick_add.value?.quick_add(),
-});
+	// P2-6：Ctrl+B 改为「在当前位置一键加书签」（弹备注输入框，可留空）；
+	// 书签面板从左侧导航栏进入
+	register({
+		id: 'global.bookmark-add',
+		keys: 'Ctrl+B',
+		combo: { key: 'b', ctrl: true },
+		handler: () => bookmark_quick_add.value?.quick_add(),
+	});
 
-register({
-	id: 'global.toc',
-	keys: 'Ctrl+J',
-	combo: { key: 'j', ctrl: true },
-	handler: () => {
-		// 开关语义：已处于目录面板再按收起（与 Rail 点击行为一致）
-		if (layout_store.navTab === 'toc' && layout_store.secondaryOpen) {
-			layout_store.close_secondary();
-		} else {
-			layout_store.open_secondary('toc');
-		}
-	},
-});
+	register({
+		id: 'global.toc',
+		keys: 'Ctrl+J',
+		combo: { key: 'j', ctrl: true },
+		handler: () => {
+			// 开关语义：已处于目录面板再按收起（与 Rail 点击行为一致）
+			if (layout_store.navTab === 'toc' && layout_store.secondaryOpen) {
+				layout_store.close_secondary();
+			} else {
+				layout_store.open_secondary('toc');
+			}
+		},
+	});
 
-register({
-	id: 'global.settings',
-	keys: 'Ctrl+,',
-	combo: { key: ',', ctrl: true },
-	handler: () => reader_store.toggle_settings(),
-});
+	register({
+		id: 'global.settings',
+		keys: 'Ctrl+,',
+		combo: { key: ',', ctrl: true },
+		handler: () => reader_store.toggle_settings(),
+	});
 
-register({
-	id: 'global.fullscreen',
+	register({
+		id: 'global.fullscreen',
 		keys: 'F11',
 		combo: { key: 'F11' },
 		handler: () => {
@@ -181,28 +181,28 @@ onUnmounted(() => {
 
 <template>
 	<el-config-provider :locale="element_locale">
-	<div
-		class="MainWindow"
-		:class="{ 'mobile-shell': isMobile }"
-		:data-shell="isMobile ? 'mobile' : 'desktop'"
-		:style="{ cursor: cursor_store.style }"
-	>
-		<DesktopShell v-if="!isMobile" :chrome-top="chrome_top" :chrome-bottom="chrome_bottom">
-			<template #drawer>
-				<SettingsDrawer v-show="!layout_store.focusMode" />
-			</template>
-		</DesktopShell>
-		<MobileShell v-else>
-			<template #drawer>
-				<SettingsDrawer v-show="!layout_store.focusMode" />
-			</template>
-		</MobileShell>
-		<EncodingPicker />
-		<!-- P2-6：Ctrl+B 一键加书签 -->
-		<BookmarkQuickAdd ref="bookmark_quick_add" />
-		<BookImportFlow />
-		<FocusModeIndicator />
-	</div>
+		<div
+			class="MainWindow"
+			:class="{ 'mobile-shell': isMobile }"
+			:data-shell="isMobile ? 'mobile' : 'desktop'"
+			:style="{ cursor: cursor_store.style }"
+		>
+			<DesktopShell v-if="!isMobile" :chrome-top="chrome_top" :chrome-bottom="chrome_bottom">
+				<template #drawer>
+					<SettingsDrawer v-show="!layout_store.focusMode" />
+				</template>
+			</DesktopShell>
+			<MobileShell v-else>
+				<template #drawer>
+					<SettingsDrawer v-show="!layout_store.focusMode" />
+				</template>
+			</MobileShell>
+			<EncodingPicker />
+			<!-- P2-6：Ctrl+B 一键加书签 -->
+			<BookmarkQuickAdd ref="bookmark_quick_add" />
+			<BookImportFlow />
+			<FocusModeIndicator />
+		</div>
 	</el-config-provider>
 </template>
 

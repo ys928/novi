@@ -30,9 +30,7 @@ let pushed = 0;
 let suppress = false;
 
 function visible_overlays(): Element[] {
-	return Array.from(document.querySelectorAll('.el-overlay')).filter(
-		(el) => getComputedStyle(el).display !== 'none',
-	);
+	return Array.from(document.querySelectorAll('.el-overlay')).filter((el) => getComputedStyle(el).display !== 'none');
 }
 
 // Element Plus 弹层（el-dialog / ElMessageBox 等）无法转为响应式状态，

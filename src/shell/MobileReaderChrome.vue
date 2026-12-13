@@ -71,7 +71,12 @@ async function back_to_shelf() {
 	-->
 	<div class="MobileReaderChrome" :aria-hidden="!reader_store.chromeVisible">
 		<Transition name="chrome-slide-top">
-			<header v-show="reader_store.chromeVisible" class="chrome-top" role="toolbar" :aria-label="t('readerChrome.aria')">
+			<header
+				v-show="reader_store.chromeVisible"
+				class="chrome-top"
+				role="toolbar"
+				:aria-label="t('readerChrome.aria')"
+			>
 				<button class="icon-btn" :title="t('readerChrome.back')" @click="back_to_shelf">
 					<el-icon size="20"><ArrowLeft /></el-icon>
 				</button>
@@ -79,25 +84,22 @@ async function back_to_shelf() {
 					<span class="book-name">{{ novel_store.name }}</span>
 					<span class="chapter-name" :title="chapter_title">{{ chapter_title }}</span>
 				</div>
-				<button
-					class="icon-btn"
-					:title="t('nav.toc')"
-					@click="layout_store.open_secondary('toc')"
-				>
+				<button class="icon-btn" :title="t('nav.toc')" @click="layout_store.open_secondary('toc')">
 					<el-icon size="18"><Tickets /></el-icon>
 				</button>
-				<button
-					class="icon-btn"
-					:title="t('nav.find')"
-					@click="layout_store.open_secondary('find')"
-				>
+				<button class="icon-btn" :title="t('nav.find')" @click="layout_store.open_secondary('find')">
 					<el-icon size="18"><Search /></el-icon>
 				</button>
 			</header>
 		</Transition>
 
 		<Transition name="chrome-slide-bottom">
-			<div v-show="reader_store.chromeVisible" class="chrome-bottom" role="toolbar" :aria-label="t('readerChrome.aria')">
+			<div
+				v-show="reader_store.chromeVisible"
+				class="chrome-bottom"
+				role="toolbar"
+				:aria-label="t('readerChrome.aria')"
+			>
 				<div class="menu-row">
 					<button v-for="item in menu_items" :key="item.id" class="menu-btn" @click="on_menu_click(item.id)">
 						<el-icon :size="20"><component :is="item.icon" /></el-icon>

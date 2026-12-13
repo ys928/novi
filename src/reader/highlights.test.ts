@@ -41,9 +41,7 @@ describe('highlightSegmentHtml', () => {
 	});
 
 	it('wraps hit ranges in <mark> and escapes the rest', () => {
-		expect(highlightSegmentHtml('ab<cd', [{ start: 1, end: 3 }])).toBe(
-			'a<mark class="xy-highlight">b&lt;</mark>cd',
-		);
+		expect(highlightSegmentHtml('ab<cd', [{ start: 1, end: 3 }])).toBe('a<mark class="xy-highlight">b&lt;</mark>cd');
 	});
 });
 

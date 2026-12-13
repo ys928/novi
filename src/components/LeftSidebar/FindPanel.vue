@@ -47,10 +47,7 @@ async function run_search() {
 
 function chapter_title_of(idx: number): string {
 	const item = novel_store.cata.find((c) => c.idx === idx);
-	return (
-		item?.title ||
-		t('highlightPanel.chapterLabel', { n: idx + 1, unit: t('common.chapterUnit') })
-	);
+	return item?.title || t('highlightPanel.chapterLabel', { n: idx + 1, unit: t('common.chapterUnit') });
 }
 
 async function jump(hit: ContentHit) {

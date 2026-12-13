@@ -2,14 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElIcon } from 'element-plus';
-import {
-	Reading,
-	Clock,
-	CollectionTag,
-	Setting,
-	Tickets,
-	Search,
-} from '@element-plus/icons-vue';
+import { Reading, Clock, CollectionTag, Setting, Tickets, Search } from '@element-plus/icons-vue';
 import { useLayoutStore, type NavTab } from '../store/layout';
 import { useReaderStore } from '../store/reader';
 import { MOBILE_TABS_IDLE } from './navModel';

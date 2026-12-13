@@ -227,7 +227,9 @@ async function del_mark() {
 														? t('common.sectionUnit')
 														: t('common.chapterUnit'),
 											})
-										}}{{ novel_store.format === 'epub' ? '' : t('bookmarkPanel.paragraphLine', { line: item.bm.line + 1 }) }}
+										}}{{
+											novel_store.format === 'epub' ? '' : t('bookmarkPanel.paragraphLine', { line: item.bm.line + 1 })
+										}}
 									</span>
 									<span>{{ item.bm.datetime }}</span>
 								</div>

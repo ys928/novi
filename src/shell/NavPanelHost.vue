@@ -38,12 +38,7 @@ const active_panel = computed((): PanelEntry | null => {
 
 <template>
 	<div class="nav-panel-host-root">
-		<component
-			v-if="active_panel"
-			:is="active_panel.component"
-			:key="tab"
-			v-bind="active_panel.props"
-		/>
+		<component v-if="active_panel" :is="active_panel.component" :key="tab" v-bind="active_panel.props" />
 	</div>
 </template>
 

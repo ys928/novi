@@ -83,7 +83,7 @@ function toggle_theme() {
 <template>
 	<div class="TopBar" data-tauri-drag-region @mouseenter="cursor_store.set_style('default')">
 		<div class="app_info">
-			<img src="/src/assets/app-icon.png" alt="app-icon">
+			<img src="/src/assets/app-icon.png" alt="app-icon" />
 			<span data-tauri-drag-region class="brand">Novi</span>
 			<button class="shelf-btn" :title="$t('topBar.shelf')" @click="go_library">
 				<el-icon size="15"><Reading /></el-icon>
@@ -140,11 +140,7 @@ function toggle_theme() {
 			>
 				<el-icon size="16"><Setting /></el-icon>
 			</button>
-			<button
-				class="opt-icon-btn"
-				:title="style_mode ? $t('theme.toLight') : $t('theme.toDark')"
-				@click="toggle_theme"
-			>
+			<button class="opt-icon-btn" :title="style_mode ? $t('theme.toLight') : $t('theme.toDark')" @click="toggle_theme">
 				<el-icon size="16"><Moon v-if="style_mode" /><Sunny v-else /></el-icon>
 			</button>
 			<div v-if="platform_features.windowChrome" class="mmc">

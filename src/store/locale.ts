@@ -1,13 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
-import {
-	AppLocale,
-	detectBrowserLocale,
-	i18n,
-	normalizeAppLocale,
-	SUPPORTED_LOCALES,
-} from '../i18n';
+import { AppLocale, detectBrowserLocale, i18n, normalizeAppLocale, SUPPORTED_LOCALES } from '../i18n';
 
 const STORAGE_KEY = 'novi.locale';
 

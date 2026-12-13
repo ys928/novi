@@ -51,7 +51,9 @@ async function import_books() {
 			<button class="discover-import" :disabled="importing" @click="import_books">
 				{{ importing ? $t('common.importing') : $t('common.import') }}
 			</button>
-			<button class="discover-shelf" @click="layout_store.open_secondary('library')">{{ $t('discover.openShelf') }}</button>
+			<button class="discover-shelf" @click="layout_store.open_secondary('library')">
+				{{ $t('discover.openShelf') }}
+			</button>
 		</div>
 	</div>
 </template>

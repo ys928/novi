@@ -62,11 +62,7 @@ onUnmounted(clear_toast_timer);
 		</div>
 	</Transition>
 	<Transition name="focus-badge">
-		<div
-			v-if="layout_store.focusMode && novel_store.isopen"
-			class="focus-badge"
-			:title="$t('focus.badgeTitle')"
-		>
+		<div v-if="layout_store.focusMode && novel_store.isopen" class="focus-badge" :title="$t('focus.badgeTitle')">
 			<span class="focus-badge-dot" aria-hidden="true" />
 			<span>{{ $t('focus.badge') }}</span>
 		</div>
