@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { invoke } from '@tauri-apps/api/core';
-import { computed, nextTick, onMounted, onUnmounted, reactive, Ref, ref, watch } from 'vue';
+import { computed, inject, nextTick, onMounted, onUnmounted, reactive, Ref, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useNovelStore } from '../../store/novel';
 import { useLibraryStore } from '../../store/library';
@@ -12,12 +12,16 @@ import { import_to_library, import_result_message } from '../../composables/useB
 import { close_secondary_if_overlay } from '../../composables/useOverlayNavigation';
 import { useAppShell } from '../../composables/useAppShell';
 import { useMobileOverlayStore } from '../../store/mobileOverlay';
+import { MOBILE_OVERLAY_TARGETS_KEY } from '../../shell/mobileOverlayTargets';
 import MobileLibraryToolbar from './MobileLibraryToolbar.vue';
 
 const { t } = useI18n();
 const { isMobile } = useAppShell();
 const mobile_overlay = useMobileOverlayStore();
 const mobile_search_open = ref(false);
+const overlay_targets = inject(MOBILE_OVERLAY_TARGETS_KEY, null);
+const teleport_toolbar_end = computed(() => overlay_targets?.toolbarEnd.value ?? null);
+const teleport_toolbar_search = computed(() => overlay_targets?.toolbarSearch.value ?? null);
 const locale_store = useLocaleStore();
 const novel_store = useNovelStore();
 const library_store = useLibraryStore();
@@ -436,32 +440,33 @@ function open_tag_from_menu() {
 </script>
 
 <template>
-	<Teleport v-if="isMobile" to="#mobile-overlay-toolbar-end">
-		<MobileLibraryToolbar
-			v-if="!select_mode"
-			:search-open="mobile_search_open"
-			:importing="importing"
-			:show-view-toggle="variant === 'shelf'"
-			:view-mode="view_mode"
-			:sort="sort_kind"
-			@toggle-search="mobile_search_open = !mobile_search_open"
-			@import="import_books"
-			@sort="library_store.sort = $event"
-			@view="library_store.viewMode = $event"
-		/>
-		<button v-else type="button" class="mobile-overlay-icon-btn" @click="exit_select_mode">
-			{{ $t('common.done') }}
-		</button>
-	</Teleport>
-	<Teleport v-if="isMobile && mobile_search_open" to="#mobile-overlay-toolbar-search">
-		<el-input
-			v-model="search_input"
-			class="mobile-panel-search-input"
-			:placeholder="$t('library.searchPlaceholder')"
-			clearable
-		/>
-	</Teleport>
-	<div class="HistoryPanel panel-shell" :class="{ 'is-mobile': isMobile }">
+	<div class="HistoryPanelRoot" :class="{ 'is-mobile': isMobile }">
+		<Teleport v-if="isMobile && teleport_toolbar_end" :to="teleport_toolbar_end">
+			<MobileLibraryToolbar
+				v-if="!select_mode"
+				:search-open="mobile_search_open"
+				:importing="importing"
+				:show-view-toggle="variant === 'shelf'"
+				:view-mode="view_mode"
+				:sort="sort_kind"
+				@toggle-search="mobile_search_open = !mobile_search_open"
+				@import="import_books"
+				@sort="library_store.sort = $event"
+				@view="library_store.viewMode = $event"
+			/>
+			<button v-else type="button" class="mobile-overlay-icon-btn" @click="exit_select_mode">
+				{{ $t('common.done') }}
+			</button>
+		</Teleport>
+		<Teleport v-if="isMobile && mobile_search_open && teleport_toolbar_search" :to="teleport_toolbar_search">
+			<el-input
+				v-model="search_input"
+				class="mobile-panel-search-input"
+				:placeholder="$t('library.searchPlaceholder')"
+				clearable
+			/>
+		</Teleport>
+		<div class="HistoryPanel panel-shell" :class="{ 'is-mobile': isMobile }">
 		<!-- 书架：标题栏承载低频操作；历史：沿用纯标题（移动由全屏 Overlay 顶栏展示） -->
 		<div v-if="!isMobile" class="panel-title" :class="{ 'panel-title--actions': variant === 'shelf' }">
 			<span class="panel-title-text">{{ panel_title }}</span>
@@ -722,10 +727,19 @@ function open_tag_from_menu() {
 				</div>
 			</template>
 		</el-dialog>
+		</div>
 	</div>
 </template>
 
 <style scoped lang="scss">
+.HistoryPanelRoot {
+	height: 100%;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
 .HistoryPanel {
 	.panel-title--actions {
 		&::after {

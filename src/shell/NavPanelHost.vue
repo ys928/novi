@@ -37,13 +37,14 @@ const active_panel = computed((): PanelEntry | null => {
 </script>
 
 <template>
-	<component
-		v-if="active_panel"
-		:is="active_panel.component"
-		:key="tab"
-		v-bind="active_panel.props"
-		class="nav-panel-host-root"
-	/>
+	<div class="nav-panel-host-root">
+		<component
+			v-if="active_panel"
+			:is="active_panel.component"
+			:key="tab"
+			v-bind="active_panel.props"
+		/>
+	</div>
 </template>
 
 <style scoped>

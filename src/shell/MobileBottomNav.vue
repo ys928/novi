@@ -76,9 +76,10 @@ function on_tab_click(item: TabItem) {
 	const tab = item.id as NavTab;
 	if (layout_store.navTab === tab && layout_store.secondaryOpen) {
 		layout_store.close_secondary();
-	} else {
-		layout_store.open_secondary(tab);
+		return;
 	}
+	layout_store.set_nav_tab(tab);
+	layout_store.open_secondary();
 }
 </script>
 
