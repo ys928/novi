@@ -12,6 +12,7 @@ export default {
 		noNote: '无备注',
 		add: '添加',
 		done: '完成',
+		back: '返回',
 		manage: '管理',
 		chapterUnit: '章',
 		sectionUnit: '节',

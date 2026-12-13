@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { invoke } from '@tauri-apps/api/core';
-import { computed, inject, nextTick, onMounted, onUnmounted, reactive, Ref, ref, watch } from 'vue';
+import { computed, inject, nextTick, onDeactivated, onMounted, onUnmounted, reactive, Ref, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { storeToRefs } from 'pinia';
 import { useNovelStore } from '../../store/novel';
+import { useLayoutStore } from '../../store/layout';
 import { useLibraryStore } from '../../store/library';
 import { useLocaleStore } from '../../store/locale';
 import { Novel, LibraryRecord } from '../../api/novel';
-import { ElScrollbar, ElInput, ElSelect, ElOption, ElMessage, ElDialog, ElButton, ElMessageBox } from 'element-plus';
+import { ElScrollbar, ElInput, ElSelect, ElOption, ElMessage, ElDialog, ElButton, ElMessageBox, ElIcon } from 'element-plus';
+import { ArrowLeft } from '@element-plus/icons-vue';
 import * as dialog from '../../platform/dialog';
 import { import_to_library, import_result_message } from '../../composables/useBookImport';
 import { close_secondary_if_overlay } from '../../composables/useOverlayNavigation';
@@ -17,9 +20,19 @@ import MobileLibraryToolbar from './MobileLibraryToolbar.vue';
 
 const { t } = useI18n();
 const { isMobile } = useAppShell();
+const layout_store = useLayoutStore();
+const { navTab } = storeToRefs(layout_store);
 const mobile_overlay = useMobileOverlayStore();
+/** KeepAlive 下仅当前 Tab 对应的实例可向顶栏 Teleport，避免重复图标 */
+const mobile_toolbar_active = computed(() => {
+	if (!isMobile.value) return false;
+	if (props.variant === 'shelf') return navTab.value === 'library';
+	return navTab.value === 'history';
+});
 const mobile_search_open = ref(false);
+const mobile_search_field = ref<InstanceType<typeof ElInput> | null>(null);
 const overlay_targets = inject(MOBILE_OVERLAY_TARGETS_KEY, null);
+const teleport_toolbar_start = computed(() => overlay_targets?.toolbarStart.value ?? null);
 const teleport_toolbar_end = computed(() => overlay_targets?.toolbarEnd.value ?? null);
 const teleport_toolbar_search = computed(() => overlay_targets?.toolbarSearch.value ?? null);
 const locale_store = useLocaleStore();
@@ -181,7 +194,10 @@ function exit_select_mode() {
 
 function toggle_manage_mode() {
 	if (select_mode.value) exit_select_mode();
-	else select_mode.value = true;
+	else {
+		set_mobile_search_open(false);
+		select_mode.value = true;
+	}
 }
 
 const selected_count = computed(() => selected_ids.value.size);
@@ -284,6 +300,7 @@ function on_item_touch_start(item: LibraryRecord) {
 	clear_long_press();
 	long_press_timer = window.setTimeout(() => {
 		suppress_item_click.value = true;
+		set_mobile_search_open(false);
 		select_mode.value = true;
 		toggle_select(item);
 		try {
@@ -307,13 +324,26 @@ function sync_mobile_overlay_title() {
 }
 
 watch([select_mode, selected_count], sync_mobile_overlay_title);
+
+function set_mobile_search_open(open: boolean) {
+	mobile_search_open.value = open;
+	mobile_overlay.set_header_search_open(open);
+	if (open) {
+		void nextTick(() => mobile_search_field.value?.focus());
+	}
+}
+
 watch(
 	() => props.variant,
 	() => {
-		mobile_search_open.value = false;
+		set_mobile_search_open(false);
 		exit_select_mode();
 	},
 );
+
+onDeactivated(() => {
+	set_mobile_search_open(false);
+});
 
 // M7 重定位：为丢失文件的记录重新指定路径，进度与书签按 book_id 保留
 async function relocate(item: LibraryRecord) {
@@ -398,7 +428,7 @@ watch(view_mode, () => {
 onUnmounted(() => {
 	document.removeEventListener('click', on_document_click);
 	clear_long_press();
-	mobile_search_open.value = false;
+	set_mobile_search_open(false);
 	if (isMobile.value) mobile_overlay.set_custom_title(null);
 });
 
@@ -441,16 +471,18 @@ function open_tag_from_menu() {
 
 <template>
 	<div class="HistoryPanelRoot" :class="{ 'is-mobile': isMobile }">
-		<Teleport v-if="isMobile && teleport_toolbar_end" :to="teleport_toolbar_end">
+		<Teleport v-if="mobile_toolbar_active && teleport_toolbar_end" :to="teleport_toolbar_end">
 			<MobileLibraryToolbar
 				v-if="!select_mode"
 				:search-open="mobile_search_open"
 				:importing="importing"
+				:show-manage="variant === 'shelf'"
 				:show-view-toggle="variant === 'shelf'"
 				:view-mode="view_mode"
 				:sort="sort_kind"
-				@toggle-search="mobile_search_open = !mobile_search_open"
+				@toggle-search="set_mobile_search_open(!mobile_search_open)"
 				@import="import_books"
+				@manage="toggle_manage_mode"
 				@sort="library_store.sort = $event"
 				@view="library_store.viewMode = $event"
 			/>
@@ -458,10 +490,21 @@ function open_tag_from_menu() {
 				{{ $t('common.done') }}
 			</button>
 		</Teleport>
-		<Teleport v-if="isMobile && mobile_search_open && teleport_toolbar_search" :to="teleport_toolbar_search">
+		<Teleport v-if="mobile_toolbar_active && mobile_search_open && teleport_toolbar_start" :to="teleport_toolbar_start">
+			<button
+				type="button"
+				class="mobile-overlay-icon-btn"
+				:aria-label="$t('common.back')"
+				@click="set_mobile_search_open(false)"
+			>
+				<el-icon :size="22"><ArrowLeft /></el-icon>
+			</button>
+		</Teleport>
+		<Teleport v-if="mobile_toolbar_active && mobile_search_open && teleport_toolbar_search" :to="teleport_toolbar_search">
 			<el-input
+				ref="mobile_search_field"
 				v-model="search_input"
-				class="mobile-panel-search-input"
+				class="mobile-head-search-input"
 				:placeholder="$t('library.searchPlaceholder')"
 				clearable
 			/>
@@ -601,7 +644,6 @@ function open_tag_from_menu() {
 				</div>
 			</div>
 		</div>
-		<p v-if="isMobile && !select_mode && variant === 'shelf'" class="mobile-shelf-hint">{{ $t('library.longPressHint') }}</p>
 		<div class="panel-list">
 			<el-scrollbar>
 				<!-- P2-3：网格视图（封面 + 作者 + 进度） -->
@@ -1273,15 +1315,6 @@ function open_tag_from_menu() {
 	}
 
 	&.is-mobile {
-		.mobile-shelf-hint {
-			flex-shrink: 0;
-			margin: 0;
-			padding: 0 16px 6px;
-			font-size: 12px;
-			color: var(--text-color1);
-			opacity: 0.85;
-		}
-
 		.shelf-meta--mobile {
 			padding: 0 12px 4px;
 		}

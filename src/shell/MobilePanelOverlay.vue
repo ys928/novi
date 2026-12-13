@@ -18,33 +18,46 @@ const layout_store = useLayoutStore();
 const { navTab } = storeToRefs(layout_store);
 const overlay_store = useMobileOverlayStore();
 
+const toolbar_start = ref<HTMLElement | null>(null);
 const toolbar_end = ref<HTMLElement | null>(null);
 const toolbar_search = ref<HTMLElement | null>(null);
-provide(MOBILE_OVERLAY_TARGETS_KEY, { toolbarEnd: toolbar_end, toolbarSearch: toolbar_search });
+provide(MOBILE_OVERLAY_TARGETS_KEY, {
+	toolbarStart: toolbar_start,
+	toolbarEnd: toolbar_end,
+	toolbarSearch: toolbar_search,
+});
 
 const head_title = computed(() => {
 	if (overlay_store.customTitle) return overlay_store.customTitle;
 	return t(mobile_panel_title_key(navTab.value));
 });
 
-watch(navTab, () => overlay_store.set_custom_title(null));
+watch(navTab, () => {
+	overlay_store.set_custom_title(null);
+	overlay_store.set_header_search_open(false);
+});
 </script>
 
 <template>
 	<div class="MobilePanelOverlay" role="dialog" :aria-label="head_title">
 		<header class="overlay-head">
-			<h2 class="title">{{ head_title }}</h2>
+			<div ref="toolbar_start" class="head-start" />
+			<div class="head-main">
+				<h2 v-show="!overlay_store.headerSearchOpen" class="title">{{ head_title }}</h2>
+				<div ref="toolbar_search" class="head-search" />
+			</div>
 			<div ref="toolbar_end" class="head-actions" />
 		</header>
-		<div ref="toolbar_search" class="overlay-search" />
 		<div class="overlay-body">
-			<HistoryPanel v-if="navTab === 'library'" key="mobile-library" variant="shelf" />
-			<HistoryPanel v-else-if="navTab === 'history'" key="mobile-history" variant="history" />
-			<DiscoverPanel v-else-if="navTab === 'discover'" key="mobile-discover" />
-			<BookmarkSidebar v-else-if="navTab === 'bookmark'" key="mobile-bookmark" />
-			<AppSettingsPanel v-else-if="navTab === 'settings'" key="mobile-settings" />
-			<Catalogue v-else-if="navTab === 'toc'" key="mobile-toc" />
-			<FindPanel v-else-if="navTab === 'find'" key="mobile-find" />
+			<KeepAlive :max="7">
+				<HistoryPanel v-if="navTab === 'library'" key="mobile-library" variant="shelf" />
+				<HistoryPanel v-else-if="navTab === 'history'" key="mobile-history" variant="history" />
+				<DiscoverPanel v-else-if="navTab === 'discover'" key="mobile-discover" />
+				<BookmarkSidebar v-else-if="navTab === 'bookmark'" key="mobile-bookmark" />
+				<AppSettingsPanel v-else-if="navTab === 'settings'" key="mobile-settings" />
+				<Catalogue v-else-if="navTab === 'toc'" key="mobile-toc" />
+				<FindPanel v-else-if="navTab === 'find'" key="mobile-find" />
+			</KeepAlive>
 		</div>
 	</div>
 </template>
@@ -63,23 +76,49 @@ watch(navTab, () => overlay_store.set_custom_title(null));
 		flex-shrink: 0;
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		min-height: 48px;
-		padding: 0 8px 0 16px;
+		gap: 4px;
+		min-height: 52px;
+		padding: 0 4px 0 4px;
 		border-bottom: 1px solid var(--border-color);
 		background: var(--base-bgc);
+
+		.head-start {
+			flex-shrink: 0;
+			display: flex;
+			align-items: center;
+
+			&:empty {
+				display: none;
+			}
+		}
+
+		.head-main {
+			flex: 1;
+			min-width: 0;
+			display: flex;
+			align-items: center;
+			padding-left: 8px;
+		}
 
 		.title {
 			margin: 0;
 			flex: 1;
 			min-width: 0;
-			font-size: 18px;
+			font-size: 20px;
 			font-weight: 600;
 			color: var(--text-color);
 			overflow: hidden;
 			text-overflow: ellipsis;
 			white-space: nowrap;
+		}
+
+		.head-search {
+			flex: 1;
+			min-width: 0;
+
+			&:empty {
+				display: none;
+			}
 		}
 
 		.head-actions {
@@ -88,18 +127,6 @@ watch(navTab, () => overlay_store.set_custom_title(null));
 			align-items: center;
 			gap: 2px;
 			min-height: var(--tap-min, 44px);
-		}
-	}
-
-	.overlay-search {
-		flex-shrink: 0;
-		&:empty {
-			display: none;
-		}
-		&:not(:empty) {
-			padding: 8px 12px;
-			border-bottom: 1px solid var(--border-subtle);
-			background: var(--base-bgc);
 		}
 	}
 

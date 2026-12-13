@@ -304,13 +304,20 @@ body {
 }
 
 /* —— Mobile shell chrome —— */
-.mobile-panel-search-input {
+.mobile-panel-search-input,
+.mobile-head-search-input {
 	width: 100%;
 
 	.el-input__wrapper {
 		min-height: 44px;
 		border-radius: var(--radius-md);
+		box-shadow: none;
+		background: var(--surface-raised);
 	}
+}
+
+.mobile-head-search-input .el-input__wrapper {
+	min-height: 40px;
 }
 
 .mobile-overlay-icon-btn {

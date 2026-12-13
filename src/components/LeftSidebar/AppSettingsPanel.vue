@@ -18,13 +18,15 @@ import {
 } from '../../composables/useHotkeys';
 import { computed, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ElIcon, ElMessage, ElSelect, ElOption } from 'element-plus';
-import { Setting, Warning } from '@element-plus/icons-vue';
+import { ElIcon, ElMessage, ElSelect, ElOption, ElScrollbar, ElTooltip } from 'element-plus';
+import { Setting, Warning, Timer, Reading, InfoFilled } from '@element-plus/icons-vue';
+import { useAppShell } from '../../composables/useAppShell';
 import { resolveHotkeyLabel } from '../../i18n';
 import { useLocaleStore } from '../../store/locale';
 import type { AppLocale } from '../../i18n';
 
 const { t } = useI18n();
+const { isMobile } = useAppShell();
 const layout_store = useLayoutStore();
 const locale_store = useLocaleStore();
 const novel_store = useNovelStore();
@@ -112,7 +114,71 @@ onUnmounted(stop_capture);
 </script>
 
 <template>
-	<div class="AppSettingsPanel panel-shell">
+	<div class="AppSettingsPanel panel-shell" :class="{ 'is-mobile': isMobile }">
+		<template v-if="isMobile">
+			<el-scrollbar class="mobile-settings-scroll">
+				<div class="mobile-settings-body">
+					<div class="mobile-tile-grid cols-2">
+						<div class="mobile-stat-tile">
+							<el-icon :size="26" class="tile-icon"><Timer /></el-icon>
+							<span class="tile-label">{{ $t('appSettings.todayReading') }}</span>
+							<span class="tile-value">{{ stats_store.today_label }}</span>
+						</div>
+						<div class="mobile-stat-tile">
+							<el-icon :size="26" class="tile-icon"><Timer /></el-icon>
+							<span class="tile-label">{{ $t('appSettings.totalReading') }}</span>
+							<span class="tile-value">{{ stats_store.total_label }}</span>
+						</div>
+						<div v-if="novel_store.isopen" class="mobile-stat-tile span-2">
+							<span class="tile-label">{{ novel_store.name }}</span>
+							<span class="tile-value">{{ novel_store.progress_pct }}% {{ $t('common.progressSuffix') }}</span>
+						</div>
+					</div>
+
+					<div class="mobile-tile-grid cols-2">
+						<button
+							type="button"
+							class="mobile-action-tile"
+							@click="
+								layout_store.set_settings_open(true);
+								close_secondary_if_overlay();
+							"
+						>
+							<el-icon :size="28" class="tile-icon"><Reading /></el-icon>
+							<span class="tile-label">{{ $t('appSettings.typography') }}</span>
+						</button>
+					</div>
+
+					<div class="mobile-group-head">
+						<span>{{ $t('appSettings.language') }}</span>
+						<el-tooltip :content="$t('appSettings.languageHint')" placement="top" :show-after="400">
+							<span class="group-info" role="img" :aria-label="$t('appSettings.languageHint')">
+								<el-icon :size="16"><InfoFilled /></el-icon>
+							</span>
+						</el-tooltip>
+					</div>
+					<div class="mobile-tile-grid cols-2">
+						<button
+							v-for="opt in language_options"
+							:key="opt.value"
+							type="button"
+							class="mobile-action-tile"
+							:class="{ active: locale_store.locale === opt.value }"
+							@click="on_locale_change(opt.value)"
+						>
+							<span class="tile-label">{{ $t(opt.labelKey) }}</span>
+						</button>
+					</div>
+
+					<div class="mobile-group-head">
+						<span>{{ $t('appSettings.backup') }}</span>
+					</div>
+					<Toolbox variant="mobile-grid" />
+				</div>
+			</el-scrollbar>
+		</template>
+
+		<template v-else>
 		<div class="panel-title">{{ $t('appSettings.title') }}</div>
 		<!-- P2-8：阅读统计（本地聚合） -->
 		<div class="section-label">{{ $t('appSettings.stats') }}</div>
@@ -193,6 +259,7 @@ onUnmounted(stop_capture);
 		</div>
 		<div class="section-label">{{ $t('appSettings.backup') }}</div>
 		<Toolbox />
+		</template>
 	</div>
 </template>
 
@@ -411,6 +478,146 @@ onUnmounted(stop_capture);
 	}
 	50% {
 		border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+	}
+}
+
+.AppSettingsPanel.is-mobile {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+
+	.mobile-settings-scroll {
+		flex: 1;
+		min-height: 0;
+	}
+
+	.mobile-settings-body {
+		padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+	}
+
+	.mobile-tile-grid {
+		display: grid;
+		gap: 12px;
+
+		&.cols-2 {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		&.cols-3 {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.mobile-stat-tile,
+	.mobile-action-tile {
+		min-height: 100px;
+		padding: 14px 12px;
+		border: 1px solid var(--border-color);
+		border-radius: var(--radius-lg, 12px);
+		background: var(--surface-raised);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		text-align: center;
+	}
+
+	.mobile-stat-tile {
+		.tile-icon {
+			color: var(--accent-strong);
+		}
+
+		.tile-label {
+			font-size: 14px;
+			color: var(--text-color1);
+			line-height: 1.3;
+		}
+
+		.tile-value {
+			font-size: 17px;
+			font-weight: 600;
+			color: var(--text-color);
+			font-variant-numeric: tabular-nums;
+		}
+
+		&.span-2 {
+			grid-column: span 2;
+			min-height: 72px;
+			flex-direction: row;
+			justify-content: space-between;
+			padding: 16px 18px;
+
+			.tile-label {
+				flex: 1;
+				min-width: 0;
+				text-align: left;
+				font-size: 15px;
+				color: var(--text-color);
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+
+			.tile-value {
+				flex-shrink: 0;
+				font-size: 16px;
+			}
+		}
+	}
+
+	.mobile-action-tile {
+		background: var(--surface-raised);
+		color: var(--text-color);
+		cursor: pointer;
+		transition:
+			background-color 0.15s var(--ease),
+			box-shadow 0.15s var(--ease);
+
+		.tile-icon {
+			color: var(--accent-strong);
+		}
+
+		.tile-label {
+			font-size: 15px;
+			font-weight: 500;
+			line-height: 1.35;
+		}
+
+		&:active {
+			background: var(--hover-color);
+		}
+
+		&.active {
+			box-shadow: inset 0 0 0 2px var(--accent-strong);
+			color: var(--accent-strong);
+		}
+	}
+
+	.mobile-group-head {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		margin-top: 4px;
+		font-size: 13px;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--text-color1);
+
+		.group-info {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			width: 28px;
+			height: 28px;
+			border-radius: 50%;
+			cursor: help;
+			opacity: 0.9;
+		}
 	}
 }
 </style>

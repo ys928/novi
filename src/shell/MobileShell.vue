@@ -19,7 +19,7 @@ const layout_store = useLayoutStore();
 		<router-view v-slot="{ Component }">
 			<component :is="Component" />
 		</router-view>
-		<MobilePanelOverlay v-if="layout_store.secondaryOpen" :key="layout_store.navTab" />
+		<MobilePanelOverlay v-if="layout_store.secondaryOpen" />
 		<slot name="drawer" />
 	</div>
 	<ReaderControls v-show="chromeBottom && !layout_store.secondaryOpen" class="mobile-reader-bar" />

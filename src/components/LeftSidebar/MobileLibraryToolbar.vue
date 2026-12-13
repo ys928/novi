@@ -2,9 +2,10 @@
 import { useI18n } from 'vue-i18n';
 import { ElDropdown, ElDropdownMenu, ElDropdownItem, ElIcon } from 'element-plus';
 import { Search, MoreFilled } from '@element-plus/icons-vue';
-const props = defineProps<{
+defineProps<{
 	searchOpen: boolean;
 	importing: boolean;
+	showManage: boolean;
 	showViewToggle: boolean;
 	viewMode: 'list' | 'grid';
 	sort: 'recent' | 'title' | 'progress';
@@ -13,6 +14,7 @@ const props = defineProps<{
 const emit = defineEmits<{
 	(e: 'toggle-search'): void;
 	(e: 'import'): void;
+	(e: 'manage'): void;
 	(e: 'sort', value: 'recent' | 'title' | 'progress'): void;
 	(e: 'view', value: 'list' | 'grid'): void;
 }>();
@@ -21,6 +23,7 @@ const { t } = useI18n();
 
 function on_menu(cmd: string) {
 	if (cmd === 'import') emit('import');
+	else if (cmd === 'manage') emit('manage');
 	else if (cmd.startsWith('sort:')) emit('sort', cmd.slice(5) as 'recent' | 'title' | 'progress');
 	else if (cmd === 'view:list') emit('view', 'list');
 	else if (cmd === 'view:grid') emit('view', 'grid');
@@ -29,9 +32,9 @@ function on_menu(cmd: string) {
 
 <template>
 	<button
+		v-if="!searchOpen"
 		type="button"
 		class="mobile-overlay-icon-btn"
-		:class="{ active: searchOpen }"
 		:aria-label="t('library.searchPlaceholder')"
 		@click="emit('toggle-search')"
 	>
@@ -45,6 +48,9 @@ function on_menu(cmd: string) {
 			<el-dropdown-menu>
 				<el-dropdown-item command="import" :disabled="importing">
 					{{ importing ? t('common.importing') : t('common.import') }}
+				</el-dropdown-item>
+				<el-dropdown-item v-if="showManage" command="manage">
+					{{ t('common.manage') }}
 				</el-dropdown-item>
 				<el-dropdown-item divided disabled>{{ t('library.sort') }}</el-dropdown-item>
 				<el-dropdown-item command="sort:recent" :class="{ 'is-active-sort': sort === 'recent' }">

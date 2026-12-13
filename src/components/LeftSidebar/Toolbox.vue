@@ -3,8 +3,11 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Novel } from '../../api/novel';
 import { useLibraryStore } from '../../store/library';
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ElMessage, ElMessageBox, ElIcon, ElTooltip } from 'element-plus';
+import { Download, Upload, InfoFilled } from '@element-plus/icons-vue';
 import * as dialog from '../../platform/dialog';
+
+withDefaults(defineProps<{ variant?: 'default' | 'mobile-grid' }>(), { variant: 'default' });
 
 const { t } = useI18n();
 const library_store = useLibraryStore();
@@ -57,8 +60,28 @@ async function import_backup() {
 </script>
 
 <template>
-	<div class="Toolbox">
-		<div class="tools-group">
+	<div class="Toolbox" :class="{ 'is-mobile-grid': variant === 'mobile-grid' }">
+		<div v-if="variant === 'mobile-grid'" class="mobile-tool-grid">
+			<button type="button" class="mobile-tool-tile" :disabled="busy" @click="export_backup">
+				<el-icon :size="28"><Download /></el-icon>
+				<span class="tile-label">{{ $t('backup.exportBtn') }}</span>
+				<el-tooltip :content="$t('backup.exportDesc')" placement="top" :show-after="400">
+					<span class="tile-info" role="img" :aria-label="$t('backup.exportTitle')" @click.stop>
+						<el-icon :size="16"><InfoFilled /></el-icon>
+					</span>
+				</el-tooltip>
+			</button>
+			<button type="button" class="mobile-tool-tile" :disabled="busy" @click="import_backup">
+				<el-icon :size="28"><Upload /></el-icon>
+				<span class="tile-label">{{ $t('backup.importBtn') }}</span>
+				<el-tooltip :content="$t('backup.importDesc')" placement="top" :show-after="400">
+					<span class="tile-info" role="img" :aria-label="$t('backup.importTitleCard')" @click.stop>
+						<el-icon :size="16"><InfoFilled /></el-icon>
+					</span>
+				</el-tooltip>
+			</button>
+		</div>
+		<div v-else class="tools-group">
 			<div class="tool-card">
 				<div class="tool-name">{{ $t('backup.exportTitle') }}</div>
 				<div class="tool-desc">{{ $t('backup.exportDesc') }}</div>
@@ -129,6 +152,68 @@ async function import_backup() {
 				opacity: 0.6;
 				cursor: default;
 			}
+		}
+	}
+
+	&.is-mobile-grid {
+		flex: none;
+		min-height: auto;
+		overflow: visible;
+	}
+
+	.mobile-tool-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 12px;
+		padding: 0;
+	}
+
+	.mobile-tool-tile {
+		position: relative;
+		min-height: 108px;
+		padding: 16px 12px 14px;
+		border: 1px solid var(--border-color);
+		border-radius: var(--radius-lg, 12px);
+		background: var(--surface-raised);
+		color: var(--text-color);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		cursor: pointer;
+		transition:
+			background-color 0.15s var(--ease),
+			border-color 0.15s var(--ease);
+
+		.tile-label {
+			font-size: 15px;
+			font-weight: 500;
+			line-height: 1.25;
+			text-align: center;
+		}
+
+		.tile-info {
+			position: absolute;
+			top: 6px;
+			right: 6px;
+			width: 28px;
+			height: 28px;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			border-radius: 50%;
+			color: var(--text-color1);
+			opacity: 0.85;
+		}
+
+		&:active:not(:disabled) {
+			background: var(--hover-color);
+		}
+
+		&:disabled {
+			opacity: 0.55;
+			cursor: default;
 		}
 	}
 }

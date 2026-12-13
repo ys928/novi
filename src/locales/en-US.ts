@@ -12,6 +12,7 @@ export default {
 		noNote: 'No note',
 		add: 'Add',
 		done: 'Done',
+		back: 'Back',
 		manage: 'Manage',
 		chapterUnit: 'Ch.',
 		sectionUnit: 'Sec.',
