@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "mobile-capability",
+  "description": "Android / iOS: fs, dialog, opener",
+  "platforms": ["android", "iOS"],
+  "windows": ["MainWindow", "main"],
+  "permissions": [
+    "core:default",
+    "opener:default",
+    "dialog:default",
+    "fs:default",
+    "clipboard-manager:default",
+    "shell:default",
+    {
+      "identifier": "fs:scope",
+      "allow": [{ "path": "$APPDATA/**" }, { "path": "$DOCUMENT/**" }, { "path": "**" }]
+    }
+  ]
+}

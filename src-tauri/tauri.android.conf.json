@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "label": "MainWindow",
+        "visible": true,
+        "transparent": false,
+        "decorations": true,
+        "fullscreen": false,
+        "width": 800,
+        "height": 600
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' ipc: http://ipc.localhost tauri: asset: https://asset.localhost; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' epub: http://epub.localhost https://epub.localhost data: blob: asset: https://asset.localhost; font-src 'self' data: epub: http://epub.localhost https://epub.localhost asset:; connect-src 'self' ipc: http://ipc.localhost tauri: https://tauri.localhost"
+    }
+  }
+}

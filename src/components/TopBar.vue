@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+import { getCurrentWebviewWindow, type WebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { invoke } from '@tauri-apps/api/core';
 import { useNovelStore } from '../store/novel';
 import { useCursorStore } from '../store/cursor';
@@ -9,9 +9,17 @@ import { useLayoutStore } from '../store/layout';
 import { Novel, LibraryRecord } from '../api/novel';
 import { Sunny, Moon, Reading, Setting } from '@element-plus/icons-vue';
 import { ElMessage, ElIcon, ElPopover } from 'element-plus';
+import { is_mobile_tauri } from '../platform/tauri';
 
+const mobile_shell = is_mobile_tauri();
 const { t } = useI18n();
-const appWindow = getCurrentWebviewWindow();
+const appWindow: WebviewWindow | null = (() => {
+	try {
+		return getCurrentWebviewWindow();
+	} catch {
+		return null;
+	}
+})();
 const novel_store = useNovelStore();
 const cursor_store = useCursorStore();
 const layout_store = useLayoutStore();
@@ -69,13 +77,13 @@ async function open_recent(item: LibraryRecord) {
 }
 
 async function WinClose() {
-	appWindow.close();
+	await appWindow?.close();
 }
 async function WinMin() {
-	appWindow.minimize();
+	await appWindow?.minimize();
 }
 async function WinTogMax() {
-	appWindow.toggleMaximize();
+	await appWindow?.toggleMaximize();
 }
 
 function loadTheme() {
@@ -179,7 +187,7 @@ function toggle_theme() {
 			>
 				<el-icon size="16"><Moon v-if="style_mode" /><Sunny v-else /></el-icon>
 			</button>
-			<div class="mmc">
+			<div v-if="!mobile_shell" class="mmc">
 				<button class="win-btn min" :title="$t('topBar.minimize')" @click="WinMin">
 					<el-icon size="14">
 						<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">

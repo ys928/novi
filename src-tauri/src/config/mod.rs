@@ -7,6 +7,7 @@ use log4rs::encode::pattern::PatternEncoder;
 use novel::NovelInfo;
 use serde::Deserialize;
 use serde::Serialize;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use style::StyleInfo;
@@ -40,6 +41,14 @@ static CFG_FLUSH_PENDING: AtomicBool = AtomicBool::new(false);
 
 /// 高频写入（翻页进度）的落盘防抖延迟
 const PROGRESS_FLUSH_DELAY_MS: u64 = 750;
+
+/// 配置目录（移动端在 Tauri `setup` 中设为 `app_config_dir`）
+static CONFIG_ROOT: OnceLock<PathBuf> = OnceLock::new();
+
+/// 由宿主在 `setup` 阶段注入可写配置根目录（Android / iOS 必须，避免 `dirs::config_dir` 为 None 导致 panic）
+pub fn set_config_root(dir: PathBuf) {
+    let _ = CONFIG_ROOT.set(dir);
+}
 
 /// 启动时初始化配置缓存（只读盘一次）；必要时执行 schema 迁移并落盘
 pub fn init_config_cache() {
@@ -169,16 +178,31 @@ pub fn flush_config() {
     write_config_to_disk(&cfg);
 }
 
+fn config_storage_dir() -> PathBuf {
+    if let Some(root) = CONFIG_ROOT.get() {
+        return root.clone();
+    }
+    if let Some(dir) = dirs::config_dir() {
+        return dir.join("novi");
+    }
+    if let Some(dir) = dirs::data_local_dir() {
+        return dir.join("novi");
+    }
+    if let Some(dir) = dirs::data_dir() {
+        return dir.join("novi");
+    }
+    PathBuf::from(".").join("novi")
+}
+
 /// 获取配置文件路径，不存在则创建空配置文件
 fn get_config_file_path() -> String {
-    let s = dirs::config_dir().unwrap();
-    let p = s.as_path().join("novi");
-    if !p.exists() {
-        std::fs::create_dir_all(&p).unwrap();
+    let p = config_storage_dir();
+    if let Err(e) = std::fs::create_dir_all(&p) {
+        log::error!("创建配置目录失败：{e}");
     }
     let cfg_path = p.join("config.json");
     if !cfg_path.exists() {
-        std::fs::write(&cfg_path, "").unwrap();
+        let _ = std::fs::write(&cfg_path, "");
     }
     cfg_path.to_string_lossy().to_string()
 }
@@ -204,7 +228,14 @@ pub fn init_log() {
                 .appender("stdout")
                 .build(log::LevelFilter::Debug),
         )
-        .unwrap();
+        .unwrap_or_else(|e| {
+            eprintln!("log4rs config build failed: {e}");
+            log4rs::Config::builder()
+                .build(Root::builder().build(log::LevelFilter::Info))
+                .expect("minimal log4rs fallback")
+        });
 
-    let _ = log4rs::init_config(config).unwrap();
+    if let Err(e) = log4rs::init_config(config) {
+        eprintln!("log4rs init failed: {e}");
+    }
 }

@@ -43,7 +43,7 @@
               "allow": [{ "path": "**" }]
             }
           ],
-          "platforms": ["windows"]
+          "platforms": ["windows", "linux", "macOS", "android", "iOS"]
         }
       ]
     }

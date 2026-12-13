@@ -19,6 +19,9 @@ import { useLayoutStore } from './store/layout';
 import { useChromeAutoHide } from './composables/useChromeAutoHide';
 import { useHotkeys } from './composables/useHotkeys';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+import { is_mobile_tauri } from './platform/tauri';
+
+const mobile_shell = is_mobile_tauri();
 
 type app_style = {
 	font_size: number;
@@ -94,15 +97,17 @@ register({
 	handler: () => layout_store.toggle_settings(),
 });
 
-register({
-	id: 'global.fullscreen',
-	keys: 'F11',
-	combo: { key: 'F11' },
-	handler: () => {
-		const win = getCurrentWebviewWindow();
-		void win.isFullscreen().then((fs) => win.setFullscreen(!fs));
-	},
-});
+if (!mobile_shell) {
+	register({
+		id: 'global.fullscreen',
+		keys: 'F11',
+		combo: { key: 'F11' },
+		handler: () => {
+			const win = getCurrentWebviewWindow();
+			void win.isFullscreen().then((fs) => win.setFullscreen(!fs));
+		},
+	});
+}
 
 // Esc：先关右侧抽屉，再退专注
 register({

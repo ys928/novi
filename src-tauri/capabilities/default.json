@@ -2,13 +2,22 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Capability for the MainWindow window",
-  "windows": [
-    "MainWindow"
-  ],
+  "windows": ["MainWindow", "main"],
   "permissions": [
     "core:default",
     "opener:default",
     "dialog:default",
-    "fs:default"
+    "fs:default",
+    "clipboard-manager:default",
+    "shell:default",
+    {
+      "identifier": "fs:scope",
+      "allow": [
+        { "path": "$APPDATA/**" },
+        { "path": "$DOCUMENT/**" },
+        { "path": "$RESOURCE/**" },
+        { "path": "**" }
+      ]
+    }
   ]
 }

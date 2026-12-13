@@ -6,19 +6,34 @@ mod epub;
 mod novel;
 mod txt_encoding;
 
+use tauri::Manager;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     config::init_log();
-    config::init_config_cache();
 
-    tauri::Builder::default()
+    let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_window_state::Builder::new().build())
-        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_clipboard_manager::init());
+
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        builder = builder
+            .plugin(tauri_plugin_window_state::Builder::new().build())
+            .plugin(tauri_plugin_global_shortcut::Builder::new().build());
+    }
+
+    builder
+        .setup(|app| {
+            if let Ok(dir) = app.path().app_config_dir() {
+                config::set_config_root(dir);
+            }
+            config::init_config_cache();
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             config::app::cfg_get_app_theme,
             config::app::cfg_set_app_theme,
