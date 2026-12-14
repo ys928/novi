@@ -106,13 +106,13 @@ impl TtsState {
 /// 在插件 setup 中注册 Android 插件并初始化状态。
 pub fn init<R: Runtime, C: serde::de::DeserializeOwned>(
     app: &AppHandle<R>,
-    api: PluginApi<R, C>,
+    _api: PluginApi<R, C>,
 ) -> Result<(), String> {
     let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
     #[cfg(desktop)]
     let desktop = desktop::DesktopEngine::new().map_err(|e: tts::Error| e.to_string())?;
     #[cfg(target_os = "android")]
-    let android = mobile::AndroidTts::new(api).map_err(|e| e.to_string())?;
+    let android = mobile::AndroidTts::new(_api).map_err(|e| e.to_string())?;
     app.manage(TtsState {
         stop,
         #[cfg(desktop)]
