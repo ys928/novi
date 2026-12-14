@@ -5,6 +5,7 @@ mod config;
 mod epub;
 mod novel;
 mod txt_encoding;
+mod update;
 
 use tauri::Manager;
 
@@ -23,6 +24,8 @@ pub fn run() {
         {
             base.plugin(tauri_plugin_window_state::Builder::new().build())
                 .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+                // 桌面端应用内自动更新
+                .plugin(tauri_plugin_updater::Builder::new().build())
         }
         #[cfg(any(target_os = "android", target_os = "ios"))]
         {
@@ -87,6 +90,9 @@ pub fn run() {
             epub::novel_epub_get_meta,
             epub::novel_epub_set_progress,
             epub::novel_close_book,
+            update::update_check,
+            #[cfg(desktop)]
+            update::update_install,
         ])
         // EPUB 内部资源（图片等）通过自定义协议回源，仅限当前打开书籍
         .register_uri_scheme_protocol("epub", |_ctx, request| epub::handle_epub_resource(request))

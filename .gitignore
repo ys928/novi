@@ -26,3 +26,6 @@ dist-ssr
 
 # Local-only planning / issue tracking (not published)
 local-docs/
+
+# Updater signing keys (never commit; public key lives in tauri.conf.json)
+.tauri/

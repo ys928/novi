@@ -31,4 +31,6 @@ export const platform_features = {
 	autoOpenTocOnBookOpen: !mobile,
 	/** 未保存偏好时的默认阅读模式 */
 	defaultReadingMode: mobile ? 'scroll' : 'paged',
+	/** 应用内自动安装更新（桌面走 updater 插件；移动端跳浏览器下载 APK） */
+	autoUpdateInstall: !mobile,
 } as const satisfies Record<string, boolean | 'scroll' | 'paged' | ShellKind | PanelPresentation>;

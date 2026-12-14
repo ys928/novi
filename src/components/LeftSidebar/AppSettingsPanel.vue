@@ -16,7 +16,7 @@ import {
 	detect_hotkey_conflicts,
 	HotkeyCombo,
 } from '../../composables/useHotkeys';
-import { computed, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ElIcon, ElMessage, ElSelect, ElOption, ElScrollbar } from 'element-plus';
 import { Setting, Warning, Timer, Reading } from '@element-plus/icons-vue';
@@ -25,6 +25,8 @@ import { resolveHotkeyLabel } from '../../i18n';
 import { useLocaleStore } from '../../store/locale';
 import type { AppLocale } from '../../i18n';
 import { toggle_app_theme, useAppTheme } from '../../composables/useAppTheme';
+import { getVersion } from '@tauri-apps/api/app';
+import { manual_check_update, update_checking } from '../../composables/useUpdater';
 
 const { t } = useI18n();
 const { isMobile } = useAppShell();
@@ -117,6 +119,20 @@ function on_locale_change(value: AppLocale) {
 	void locale_store.setLocale(value);
 }
 
+// 软件更新：当前版本号 + 手动检查入口（启动时另有静默检查，见 useUpdater）
+const app_version = ref('');
+onMounted(async () => {
+	try {
+		app_version.value = await getVersion();
+	} catch {
+		app_version.value = '';
+	}
+});
+
+function on_check_update() {
+	void manual_check_update();
+}
+
 onUnmounted(stop_capture);
 </script>
 
@@ -174,6 +190,17 @@ onUnmounted(stop_capture);
 									:value="opt.value"
 								/>
 							</el-select>
+						</div>
+					</div>
+
+					<div class="mobile-section-label">{{ $t('appSettings.update') }}</div>
+					<div class="mobile-group">
+						<div class="mobile-row mobile-row--field">
+							<span class="row-label">{{ $t('update.currentVersion') }}</span>
+							<span class="row-value">v{{ app_version }}</span>
+							<el-button size="small" :loading="update_checking" @click="on_check_update">
+								{{ $t('update.check') }}
+							</el-button>
 						</div>
 					</div>
 
@@ -260,6 +287,14 @@ onUnmounted(stop_capture);
 				>
 					<el-option v-for="opt in language_options" :key="opt.value" :label="$t(opt.labelKey)" :value="opt.value" />
 				</el-select>
+			</div>
+			<!-- 软件更新：当前版本 + 手动检查 -->
+			<div class="section-label">{{ $t('appSettings.update') }}</div>
+			<div class="update-box">
+				<span class="update-version">v{{ app_version }}</span>
+				<button class="entry-btn" :disabled="update_checking" @click="on_check_update">
+					{{ update_checking ? $t('update.checking') : $t('update.check') }}
+				</button>
 			</div>
 			<div class="section-label">{{ $t('appSettings.backup') }}</div>
 			<Toolbox />
@@ -463,6 +498,30 @@ onUnmounted(stop_capture);
 
 		.locale-select {
 			width: 100%;
+		}
+	}
+
+	// 软件更新：当前版本 + 手动检查入口
+	.update-box {
+		flex-shrink: 0;
+		margin: 0 12px 10px;
+		padding: 8px 10px;
+		border: 1px solid var(--border-color);
+		border-radius: var(--radius-md);
+		background: var(--surface-raised);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+
+		.update-version {
+			font-size: 12px;
+			color: var(--text-color1);
+			font-variant-numeric: tabular-nums;
+		}
+
+		.entry-btn {
+			flex-shrink: 0;
 		}
 	}
 }

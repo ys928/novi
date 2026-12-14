@@ -46,6 +46,12 @@ base64 = "0.23"
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-window-state = "2.5.1"
+# 桌面端自动更新（tauri-plugin-updater）
+tauri-plugin-updater = "2"
+
+# 移动端（Android / iOS）无 updater 插件，改用 GitHub Releases API 检查新版本
+[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 
 
 [profile.release]

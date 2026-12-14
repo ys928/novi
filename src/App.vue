@@ -24,6 +24,8 @@ import { useHotkeys } from './composables/useHotkeys';
 import { install_mobile_back_stack } from './platform/backNavigation';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { platform_features } from './platform/features';
+import { startup_check_update } from './composables/useUpdater';
+import UpdateDialog from './components/UpdateDialog.vue';
 
 type app_style = {
 	font_size: number;
@@ -172,6 +174,8 @@ onMounted(() => {
 	if (isMobile.value) {
 		install_mobile_back_stack();
 	}
+	// 应用内更新：启动延迟静默检测，有新版本且未被跳过时弹窗提醒
+	startup_check_update();
 });
 
 onUnmounted(() => {
@@ -202,6 +206,8 @@ onUnmounted(() => {
 			<BookmarkQuickAdd ref="bookmark_quick_add" />
 			<BookImportFlow />
 			<FocusModeIndicator />
+			<!-- 应用更新：启动检测 / 手动检查共用 -->
+			<UpdateDialog />
 		</div>
 	</el-config-provider>
 </template>

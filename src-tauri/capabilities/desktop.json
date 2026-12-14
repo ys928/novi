@@ -8,9 +8,10 @@
   "windows": [
     "main"
   ],
-  "permissions": [
-    "global-shortcut:default",
-    "window-state:default",
-    "opener:default"
-  ]
+"permissions": [
+      "global-shortcut:default",
+      "window-state:default",
+      "opener:default",
+      "updater:default"
+    ]
 }
