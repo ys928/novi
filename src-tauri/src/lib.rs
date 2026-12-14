@@ -4,6 +4,7 @@ mod book;
 mod config;
 mod epub;
 mod novel;
+mod speech;
 mod txt_encoding;
 
 use tauri::Manager;
@@ -14,6 +15,7 @@ pub fn run() {
 
     let builder = {
         let base = tauri::Builder::default()
+            .plugin(speech::speech_plugin())
             .plugin(tauri_plugin_opener::init())
             .plugin(tauri_plugin_shell::init())
             .plugin(tauri_plugin_dialog::init())
@@ -87,6 +89,10 @@ pub fn run() {
             epub::novel_epub_get_meta,
             epub::novel_epub_set_progress,
             epub::novel_close_book,
+            epub::novel_epub_chapter_plaintext,
+            speech::commands::tts_list_voices,
+            speech::commands::tts_speak,
+            speech::commands::tts_stop,
         ])
         // EPUB 内部资源（图片等）通过自定义协议回源，仅限当前打开书籍
         .register_uri_scheme_protocol("epub", |_ctx, request| epub::handle_epub_resource(request))

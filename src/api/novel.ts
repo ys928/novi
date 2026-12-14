@@ -219,6 +219,10 @@ export class Novel {
 		return await invoke<EpubChapter>('novel_epub_chapter', { spineIdx: spine_idx });
 	}
 
+	static async epub_chapter_plaintext(spine_idx: number): Promise<{ title: string; text: string }> {
+		return await invoke('novel_epub_chapter_plaintext', { spineIdx: spine_idx });
+	}
+
 	static async epub_set_progress(cfi: string, pct?: number | null) {
 		return await invoke('novel_epub_set_progress', { cfi, pct: pct ?? null });
 	}

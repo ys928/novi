@@ -17,6 +17,8 @@ import { useHotkeys } from '../composables/useHotkeys';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import * as dialog from '../platform/dialog';
 import { platform_features } from '../platform/features';
+import TtsPlayerBar from '../components/TtsPlayerBar.vue';
+import { useTtsStore } from '../store/tts';
 
 const { t } = useI18n();
 const show_store = useShowStore();
@@ -24,6 +26,7 @@ const cursor_store = useCursorStore();
 const novel_store = useNovelStore();
 const style_store = useStyleStore();
 const reader_store = useReaderStore();
+const tts_store = useTtsStore();
 const div_center_panel = ref();
 
 let unlisten_drag_drop: (() => void) | null = null;
@@ -57,6 +60,16 @@ if (platform_features.desktopHotkeys) {
 		keys: 'Ctrl+X',
 		combo: { key: 'x', ctrl: true },
 		handler: () => void close_book_confirm(),
+	});
+
+	register({
+		id: 'reader.tts-toggle',
+		keys: 'Ctrl+Shift+L',
+		combo: { key: 'l', ctrl: true, shift: true },
+		handler: () => {
+			if (!novel_store.isopen) return;
+			void tts_store.toggle_play();
+		},
 	});
 }
 
@@ -163,6 +176,7 @@ onUnmounted(() => {
 				<TxtScrollView v-if="reader_kind === 'txt-scroll'" />
 				<EpubView v-else-if="reader_kind === 'epub-scroll'" />
 				<View v-else />
+				<TtsPlayerBar v-if="novel_store.isopen" />
 			</div>
 		</div>
 		<!-- 移动端：底栏即可进书架导入，不再叠欢迎层（易在关面板时误触露出） -->
@@ -193,6 +207,15 @@ onUnmounted(() => {
 		min-width: 0;
 		background: var(--page-bg);
 		box-shadow: var(--shadow-sm);
+		display: flex;
+		flex-direction: column;
+
+		:deep(.TxtScrollView),
+		:deep(.EpubView),
+		:deep(.View) {
+			flex: 1;
+			min-height: 0;
+		}
 	}
 }
 </style>

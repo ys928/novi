@@ -5,6 +5,8 @@ import { useNovelStore } from '../../store/novel';
 import { useStyleStore } from '../../store/style';
 import { useShowStore } from '../../store/show';
 import { useAutoReadStore } from '../../store/autoread';
+import { useTtsReader } from '../../composables/useTtsReader';
+import { useTtsStore } from '../../store/tts';
 import { useLayoutStore } from '../../store/layout';
 import { useHotkeys } from '../../composables/useHotkeys';
 import { useAppShell } from '../../composables/useAppShell';
@@ -50,6 +52,19 @@ const chapter_title = computed(() => novel_store.show_chapter.title || t('common
 
 const line_starts = computed(() => lineCharStarts(novel_store.show_chapter.lines));
 const chapter_hl = computed(() => chapterHighlights(novel_store.highlight, novel_store.cur_ch_idx));
+
+function tts_active_line(i: number): boolean {
+	const u = tts_store.active_utterance;
+	return u != null && u.line != null && u.line === i;
+}
+
+function on_read_selection() {
+	const root = txt_content_root();
+	const sel = window.getSelection();
+	const text = sel?.toString().trim() ?? '';
+	if (!text && root) return;
+	void tts_store.speak_selection(text);
+}
 
 function line_html(lineIndex: number, text: string): string {
 	// 负缩进：剥离行首空白后展示；高亮区间按剥离量平移到展示文本坐标
@@ -125,6 +140,8 @@ onUnmounted(() => {
 
 // P2-7：自动阅读步进（滚动模式：匀速向下滚一屏的 12%，到章末自动进入下一章）
 const auto_read_store = useAutoReadStore();
+const tts_store = useTtsStore();
+useTtsReader({ format: 'txt', scrollToLine: (line) => void scroll_to_line(line) });
 const unregister_auto_step = auto_read_store.register_step(() => {
 	const sc = scroller.value;
 	if (!sc) return;
@@ -384,6 +401,7 @@ function on_negative_click() {
 							v-for="(ln, i) in novel_store.show_chapter.lines"
 							:key="i"
 							class="line"
+							:class="{ 'tts-active-line': tts_active_line(i) }"
 							:data-line="i"
 							:data-strip="stripCountFor(ln, style_store.text_indent)"
 							v-html="line_html(i, ln)"
@@ -392,7 +410,12 @@ function on_negative_click() {
 				</div>
 			</div>
 		</div>
-		<SelectionActionMenu :get-root="txt_content_root" @bookmark="fun_add_bookmark" @highlight="begin_highlight" />
+		<SelectionActionMenu
+			:get-root="txt_content_root"
+			@bookmark="fun_add_bookmark"
+			@highlight="begin_highlight"
+			@read-aloud="on_read_selection"
+		/>
 		<el-dialog v-model="highlight_dialog" width="420" class="bookmark-dialog">
 			<template #header>
 				<div>{{ $t('reader.highlightTitle') }}</div>
@@ -482,6 +505,11 @@ function on_negative_click() {
 		text-indent: var(--para-indent, 0em);
 		user-select: text;
 		-webkit-user-select: text;
+
+		&.tts-active-line {
+			background: color-mix(in srgb, var(--selected-color) 35%, transparent);
+			border-radius: 4px;
+		}
 
 		&::selection {
 			background: var(--selected-color);

@@ -328,6 +328,22 @@ pub fn novel_epub_chapter(spine_idx: usize) -> Result<EpubChapter, String> {
     Ok(EpubChapter { title, html })
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct EpubPlaintextChapter {
+    pub title: String,
+    pub text: String,
+}
+
+/// 读取某 spine 章节的朗读用纯文本（与展示 HTML 同源消毒后再抽文本）
+#[tauri::command(async)]
+pub fn novel_epub_chapter_plaintext(spine_idx: usize) -> Result<EpubPlaintextChapter, String> {
+    let ch = novel_epub_chapter(spine_idx)?;
+    Ok(EpubPlaintextChapter {
+        title: ch.title,
+        text: html_to_plain(&ch.html),
+    })
+}
+
 /// spine 索引 -> 章节文档 OPF 相对路径
 fn spine_doc_path(
     doc: &mut EpubDoc<BufReader<std::fs::File>>,
@@ -457,9 +473,67 @@ fn sanitize_chapter(raw: &str, book_id: &str, doc_path: &Path) -> Result<String,
         .to_string())
 }
 
+/// HTML → 纯文本：供朗读分句；不追求版式完美，但避免标签被读出来
+fn html_to_plain(html: &str) -> String {
+    static RE_SCRIPT: OnceLock<Regex> = OnceLock::new();
+    static RE_STYLE: OnceLock<Regex> = OnceLock::new();
+    static RE_BLOCK_END: OnceLock<Regex> = OnceLock::new();
+    static RE_BR: OnceLock<Regex> = OnceLock::new();
+    static RE_TAGS: OnceLock<Regex> = OnceLock::new();
+    static RE_WS: OnceLock<Regex> = OnceLock::new();
+
+    let re_script = RE_SCRIPT.get_or_init(|| Regex::new(r"(?is)<script[^>]*>.*?</script>").unwrap());
+    let re_style = RE_STYLE.get_or_init(|| Regex::new(r"(?is)<style[^>]*>.*?</style>").unwrap());
+    let re_block = RE_BLOCK_END.get_or_init(|| {
+        Regex::new(r"(?i)</(?:p|div|h[1-6]|li|tr|section|article|blockquote)[^>]*>").unwrap()
+    });
+    let re_br = RE_BR.get_or_init(|| Regex::new(r"(?i)<br\s*/?>").unwrap());
+    let re_tags = RE_TAGS.get_or_init(|| Regex::new(r"<[^>]+>").unwrap());
+    let re_ws = RE_WS.get_or_init(|| Regex::new(r"[ \t\x0b\f\r]+").unwrap());
+
+    let mut s = re_script.replace_all(html, "").to_string();
+    s = re_style.replace_all(&s, "").to_string();
+    s = re_block.replace_all(&s, "\n").to_string();
+    s = re_br.replace_all(&s, "\n").to_string();
+    s = re_tags.replace_all(&s, "").to_string();
+    s = s
+        .replace("&nbsp;", " ")
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'");
+    let mut out = String::with_capacity(s.len());
+    for line in s.lines() {
+        let t = re_ws.replace_all(line.trim(), " ");
+        if t.is_empty() {
+            if out.ends_with('\n') || out.is_empty() {
+                continue;
+            }
+            out.push('\n');
+            continue;
+        }
+        if !out.is_empty() && !out.ends_with('\n') {
+            out.push('\n');
+        }
+        out.push_str(&t);
+    }
+    out.trim().to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // 签名需匹配 flatten_toc / parse_nav_toc 的 `&dyn Fn(&PathBuf)` 参数类型
+    #[test]
+    fn html_to_plain_strips_tags() {
+        let plain = html_to_plain("<p>你好<strong>世界</strong></p><p>第二段</p>");
+        assert!(plain.contains("你好"));
+        assert!(plain.contains("世界"));
+        assert!(plain.contains("第二段"));
+        assert!(!plain.contains('<'));
+    }
 
     // 签名需匹配 flatten_toc / parse_nav_toc 的 `&dyn Fn(&PathBuf)` 参数类型
     #[allow(clippy::ptr_arg)]

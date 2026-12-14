@@ -12,6 +12,7 @@ const props = defineProps<{
 const emit = defineEmits<{
 	bookmark: [];
 	highlight: [];
+	readAloud: [];
 }>();
 
 const selectionMenu = useSelectionActionMenu(() => props.getRoot());
@@ -31,6 +32,11 @@ function onHighlight() {
 	emit('highlight');
 }
 
+function onReadAloud() {
+	hide();
+	emit('readAloud');
+}
+
 defineExpose({ hide });
 </script>
 
@@ -44,6 +50,7 @@ defineExpose({ hide });
 	>
 		<div class="item" @click="onBookmark">{{ $t('selectionMenu.addBookmark') }}</div>
 		<div class="item" @click="onHighlight">{{ $t('selectionMenu.addHighlight') }}</div>
+		<div class="item" @click="onReadAloud">{{ $t('tts.readSelection') }}</div>
 	</div>
 </template>
 

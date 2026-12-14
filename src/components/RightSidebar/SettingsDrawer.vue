@@ -8,6 +8,7 @@ import { useLayoutStore } from '../../store/layout';
 import { useReaderStore } from '../../store/reader';
 import { useNovelStore } from '../../store/novel';
 import { useAutoReadStore } from '../../store/autoread';
+import { useTtsStore } from '../../store/tts';
 import { Novel } from '../../api/novel';
 import { ElInputNumber, ElSelect, ElOption, ElSlider, ElSwitch, ElIcon, ElColorPicker, ElMessage } from 'element-plus';
 import { Close } from '@element-plus/icons-vue';
@@ -131,6 +132,7 @@ watch(
 );
 // P2-7：自动阅读（开关 + 速度）
 const auto_read_store = useAutoReadStore();
+const tts_store = useTtsStore();
 const auto_read = computed({
 	get: () => auto_read_store.enabled,
 	set: (on: boolean) => auto_read_store.set_enabled(on),
@@ -138,6 +140,10 @@ const auto_read = computed({
 const auto_read_speed = computed({
 	get: () => auto_read_store.speed,
 	set: (v: number) => auto_read_store.set_speed(v),
+});
+
+watch(auto_read, (on) => {
+	if (on) void tts_store.stop();
 });
 // P1-6：鼠标交互配置（layout store 本地持久化）
 const turn_zone_enabled = ref(layout_store.turnZoneEnabled);
@@ -349,6 +355,10 @@ function close() {
 					<div class="hint">{{ $t('readingSettings.autoReadSpeedHint', { speed: auto_read_speed }) }}</div>
 				</template>
 				<div v-else class="hint">{{ $t('readingSettings.autoReadOffHint') }}</div>
+			</div>
+			<div class="set_card">
+				<div class="label">{{ $t('readingSettings.tts') }}</div>
+				<div class="hint">{{ $t('readingSettings.ttsHint') }}</div>
 			</div>
 			<!-- P1-6：鼠标低干扰交互配置 -->
 			<div v-if="platform_features.sidebarResize" class="set_card">

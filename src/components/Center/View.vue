@@ -6,6 +6,8 @@ import { useStyleStore } from '../../store/style';
 import { useShowStore } from '../../store/show';
 import { useLayoutStore } from '../../store/layout';
 import { useAutoReadStore } from '../../store/autoread';
+import { useTtsReader } from '../../composables/useTtsReader';
+import { useTtsStore } from '../../store/tts';
 import { useAppShell } from '../../composables/useAppShell';
 import { Bookmark } from '../../api/novel';
 import { useHotkeys } from '../../composables/useHotkeys';
@@ -93,6 +95,19 @@ const layout_store = useLayoutStore();
 const { isMobile } = useAppShell();
 // P2-7：自动阅读（分页模式：定时翻下一页，章末自动进入下一章）
 const auto_read_store = useAutoReadStore();
+const tts_store = useTtsStore();
+useTtsReader({
+	format: () => (novel_store.format === 'epub' ? 'epub' : 'txt'),
+	scrollToLine: (line) => {
+		void fun_jump(novel_store.cur_ch_idx, line);
+	},
+});
+
+function on_read_selection() {
+	const text = window.getSelection()?.toString().trim() ?? '';
+	if (!text) return;
+	void tts_store.speak_selection(text);
+}
 const turn_zone_width = computed(() => `${Math.max(24, Math.min(160, layout_store.turnZoneWidth))}px`);
 
 const ref_book = ref() as Ref<HTMLElement>;
@@ -1159,7 +1174,12 @@ async function onPositiveClick() {
 			<div class="edge-cover" />
 		</div>
 		<div class="pager-measure" ref="ref_measure" :style="style_store.style" aria-hidden="true" />
-		<SelectionActionMenu :get-root="() => ref_body" @bookmark="fun_add_bookmark" @highlight="begin_highlight" />
+		<SelectionActionMenu
+			:get-root="() => ref_body"
+			@bookmark="fun_add_bookmark"
+			@highlight="begin_highlight"
+			@read-aloud="on_read_selection"
+		/>
 		<el-dialog v-model="highlight_dialog" width="420" class="bookmark-dialog">
 			<template #header>
 				<div>{{ $t('reader.highlightTitle') }}</div>

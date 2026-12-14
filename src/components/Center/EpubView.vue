@@ -5,6 +5,8 @@ import { useNovelStore } from '../../store/novel';
 import { useStyleStore } from '../../store/style';
 import { useShowStore } from '../../store/show';
 import { useAutoReadStore } from '../../store/autoread';
+import { useTtsReader } from '../../composables/useTtsReader';
+import { useTtsStore } from '../../store/tts';
 import { useLayoutStore } from '../../store/layout';
 import { build_cfi, resolve_cfi } from '../../reader/cfi';
 import { Bookmark } from '../../api/novel';
@@ -119,6 +121,14 @@ onUnmounted(() => {
 
 // P2-7：自动阅读步进（EPUB 滚动模式：匀速向下滚一屏的 12%，到章末自动进入下一章）
 const auto_read_store = useAutoReadStore();
+const tts_store = useTtsStore();
+useTtsReader({ format: 'epub' });
+
+function on_read_selection() {
+	const text = window.getSelection()?.toString().trim() ?? '';
+	if (!text) return;
+	void tts_store.speak_selection(text);
+}
 const unregister_auto_step = auto_read_store.register_step(() => {
 	const sc = scroller.value;
 	if (!sc) return;
@@ -359,7 +369,12 @@ function on_negative_click() {
 				</div>
 			</div>
 		</div>
-		<SelectionActionMenu :get-root="() => content" @bookmark="fun_add_bookmark" @highlight="begin_highlight" />
+		<SelectionActionMenu
+			:get-root="() => content"
+			@bookmark="fun_add_bookmark"
+			@highlight="begin_highlight"
+			@read-aloud="on_read_selection"
+		/>
 		<el-dialog v-model="highlight_dialog" width="420" class="bookmark-dialog">
 			<template #header>
 				<div>{{ $t('reader.highlightTitle') }}</div>
