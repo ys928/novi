@@ -40,16 +40,35 @@ const tauriArgs = [
 	...extra,
 ];
 
+/** 部分真机会掉 reverse，HMR 断链后只能重装才看到新前端 */
+function keepAdbReverse() {
+	if (!reversed) return undefined;
+	const tick = () => {
+		try {
+			execSync('adb reverse tcp:1420 tcp:1420', { stdio: 'ignore' });
+			execSync('adb reverse tcp:1421 tcp:1421', { stdio: 'ignore' });
+		} catch {
+			/* 已拔线 */
+		}
+	};
+	tick();
+	return setInterval(tick, 15_000);
+}
+
+const reverseTimer = keepAdbReverse();
+
 const child = spawn(process.platform === 'win32' ? 'bun.exe' : 'bun', ['x', 'tauri', ...tauriArgs], {
 	stdio: 'inherit',
 	env: {
 		...process.env,
 		TAURI_ANDROID_DEV: '1',
+		...(reversed ? { TAURI_ANDROID_USB_LOOPBACK: '1' } : {}),
 	},
 	shell: false,
 });
 
 child.on('exit', (code, signal) => {
+	if (reverseTimer) clearInterval(reverseTimer);
 	if (signal) process.kill(process.pid, signal);
 	process.exit(code ?? 1);
 });
