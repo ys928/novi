@@ -521,7 +521,10 @@ function open_tag_from_menu() {
 				clearable
 			/>
 		</Teleport>
-		<div class="HistoryPanel panel-shell" :class="{ 'is-mobile': isMobile }">
+		<div
+			class="HistoryPanel panel-shell"
+			:class="{ 'is-mobile': isMobile, 'is-history': variant === 'history' }"
+		>
 			<!-- 书架：标题栏承载低频操作；历史：沿用纯标题（移动由全屏 Overlay 顶栏展示） -->
 			<div v-if="!isMobile" class="panel-title" :class="{ 'panel-title--actions': variant === 'shelf' }">
 				<span class="panel-title-text">{{ panel_title }}</span>
@@ -1345,6 +1348,11 @@ function open_tag_from_menu() {
 	}
 
 	&.is-mobile {
+		&.is-history .panel-list {
+			padding-top: 12px;
+			padding-bottom: 20px;
+		}
+
 		.shelf-meta--mobile {
 			padding: 0 12px 4px;
 		}
@@ -1372,13 +1380,34 @@ function open_tag_from_menu() {
 		}
 
 		.panel-item {
-			margin: 0 8px 6px;
-			padding: 12px 14px;
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			box-sizing: border-box;
+			margin: 0 8px 8px;
+			padding: 14px 14px;
 			border-radius: var(--radius-md);
-			min-height: 52px;
+			min-height: 56px;
+
+			.item-line {
+				align-items: center;
+				min-height: 22px;
+			}
+
+			.item-line .fmt-badge {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				line-height: 1.2;
+			}
 
 			.item-name {
 				font-size: 15px;
+				line-height: 1.35;
+			}
+
+			.item-progress {
+				margin-top: 6px;
 			}
 		}
 
