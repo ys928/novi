@@ -733,6 +733,5 @@ onUnmounted(stop_capture);
 			min-height: 32px;
 		}
 	}
-
 }
 </style>

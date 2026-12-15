@@ -537,10 +537,7 @@ function open_tag_from_menu() {
 				clearable
 			/>
 		</Teleport>
-		<div
-			class="HistoryPanel panel-shell"
-			:class="{ 'is-mobile': isMobile, 'is-history': variant === 'history' }"
-		>
+		<div class="HistoryPanel panel-shell" :class="{ 'is-mobile': isMobile, 'is-history': variant === 'history' }">
 			<!-- 书架：标题栏承载低频操作；历史：沿用纯标题（移动由全屏 Overlay 顶栏展示） -->
 			<div v-if="!isMobile" class="panel-title" :class="{ 'panel-title--actions': variant === 'shelf' }">
 				<span class="panel-title-text">{{ panel_title }}</span>
@@ -583,10 +580,7 @@ function open_tag_from_menu() {
 				</button>
 			</div>
 			<!-- 书架 · 管理模式（桌面）：整理条在列表上方 -->
-			<div
-				v-if="select_mode && (variant === 'shelf' || isMobile) && !isMobile"
-				class="manage-bar"
-			>
+			<div v-if="select_mode && (variant === 'shelf' || isMobile) && !isMobile" class="manage-bar">
 				<template v-if="selected_count > 0">
 					<button type="button" class="batch-btn safe" @click="batch_remove">
 						{{ $t('library.removeSelected', { n: selected_count }) }}

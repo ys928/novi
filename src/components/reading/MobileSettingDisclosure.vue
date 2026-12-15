@@ -16,12 +16,7 @@ defineEmits<{
 
 <template>
 	<div class="MobileSettingDisclosure" :class="{ open }">
-		<button
-			type="button"
-			class="disclosure-head"
-			:aria-expanded="open"
-			@click="$emit('toggle')"
-		>
+		<button type="button" class="disclosure-head" :aria-expanded="open" @click="$emit('toggle')">
 			<span class="disclosure-label">{{ label }}</span>
 			<span class="disclosure-summary">
 				<slot name="summary-prefix" />

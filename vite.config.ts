@@ -9,8 +9,7 @@ const androidDev = process.env.TAURI_ANDROID_DEV === '1';
 /** USB + adb reverse：devUrl 为 http://127.0.0.1:1420，HMR WebSocket 须同 host/port */
 const androidUsbLoopback =
 	process.env.TAURI_ANDROID_USB_LOOPBACK === '1' ||
-	(androidDev &&
-		(!devHost || devHost === '127.0.0.1' || devHost === '::1'));
+	(androidDev && (!devHost || devHost === '127.0.0.1' || devHost === '::1'));
 
 // https://vitejs.dev/config/
 export default defineConfig(async () => ({

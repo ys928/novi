@@ -57,9 +57,7 @@ const element_locale = computed(() => (locale_store.locale === 'zh-CN' ? zhCn : 
 const ELEMENT_MESSAGE_DEFAULT_OFFSET = 16;
 const MOBILE_MESSAGE_GAP_BELOW_SAFE = 16;
 const mobile_message_offset = ref(ELEMENT_MESSAGE_DEFAULT_OFFSET);
-const element_message_config = computed(() =>
-	isMobile.value ? { offset: mobile_message_offset.value } : undefined,
-);
+const element_message_config = computed(() => (isMobile.value ? { offset: mobile_message_offset.value } : undefined));
 // P2-6：一键加书签对话框
 const bookmark_quick_add = ref<InstanceType<typeof BookmarkQuickAdd> | null>(null);
 // P1-3：专注模式下 chrome 悬停唤出（顶 / 底热区短暂显示，超时隐藏）

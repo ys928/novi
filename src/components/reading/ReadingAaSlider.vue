@@ -38,13 +38,9 @@ const thumb_ratio = computed(() => {
 
 const track_fill_width = computed(() => `${thumb_ratio.value * 100}%`);
 
-const thumb_left = computed(
-	() => `calc(${THUMB_PX / 2}px + (100% - ${THUMB_PX}px) * ${thumb_ratio.value})`,
-);
+const thumb_left = computed(() => `calc(${THUMB_PX / 2}px + (100% - ${THUMB_PX}px) * ${thumb_ratio.value})`);
 
-const thumb_label = computed(() =>
-	props.format ? props.format(props.modelValue) : String(props.modelValue),
-);
+const thumb_label = computed(() => (props.format ? props.format(props.modelValue) : String(props.modelValue)));
 
 const thumb_size_css = `${THUMB_PX}px`;
 
@@ -52,7 +48,7 @@ function snap(raw: number) {
 	if (!Number.isFinite(raw)) return props.modelValue;
 	const steps = Math.round((raw - props.min) / props.step);
 	const snapped = props.min + steps * props.step;
-	const precision = String(props.step).includes('.') ? String(props.step).split('.')[1]?.length ?? 1 : 0;
+	const precision = String(props.step).includes('.') ? (String(props.step).split('.')[1]?.length ?? 1) : 0;
 	const rounded = precision > 0 ? Number(snapped.toFixed(precision)) : snapped;
 	return Math.min(props.max, Math.max(props.min, rounded));
 }
