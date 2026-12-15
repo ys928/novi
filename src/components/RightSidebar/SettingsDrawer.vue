@@ -12,6 +12,7 @@ import { Novel } from '../../api/novel';
 import { ElInputNumber, ElSelect, ElOption, ElSlider, ElSwitch, ElIcon, ElColorPicker, ElMessage } from 'element-plus';
 import { Close } from '@element-plus/icons-vue';
 import ReadingAaSlider from '../reading/ReadingAaSlider.vue';
+import MobileSettingDisclosure from '../reading/MobileSettingDisclosure.vue';
 
 const paper_swatches: Record<PaperKind, { bg: string; fg: string }> = {
 	default: { bg: 'var(--surface)', fg: 'var(--text-color)' },
@@ -76,6 +77,42 @@ const indent_label = computed(() => {
 	if (v < 0) return t('readingSettings.textIndentRemove', { n: -v });
 	return t('readingSettings.textIndentZero');
 });
+
+type MobilePickKey = 'readingMode' | 'bodyFont' | 'paper' | 'textAlign';
+const mobile_pick_open = ref<MobilePickKey | null>(null);
+
+const reading_mode_summary = computed(() =>
+	reading_mode.value === 'scroll' ? t('readingSettings.modeScroll') : t('readingSettings.modePaged'),
+);
+
+const font_family_summary = computed(() => {
+	const item = fonts.find((f) => f.value === font_family.value);
+	return item ? t(item.labelKey) : font_family.value;
+});
+
+const paper_summary = computed(() => t(`paper.${paper.value}`));
+
+const text_align_summary = computed(() => {
+	const item = align_options.value.find((a) => a.value === text_align.value);
+	return item?.label ?? '';
+});
+
+function toggle_mobile_pick(key: MobilePickKey) {
+	// 手风琴：同时只展开一项
+	mobile_pick_open.value = mobile_pick_open.value === key ? null : key;
+}
+
+function close_mobile_pick() {
+	mobile_pick_open.value = null;
+}
+
+watch(
+	() => reader_store.settingsOpen,
+	(open) => {
+		if (!open) mobile_pick_open.value = null;
+	},
+);
+
 // P2-2：本书独立排版开关（仅打开书后可用）
 const book_mode = computed({
 	get: () => !!novel_store.isopen && !!style_store.book_style_active,
@@ -323,89 +360,166 @@ function close() {
 					controls-position="right"
 				/>
 			</div>
-			<div class="set_card">
-				<div class="label">{{ $t('readingSettings.readingMode') }}</div>
-				<div v-if="isMobile" class="mobile-seg" role="group" :aria-label="$t('readingSettings.readingMode')">
-					<button
-						type="button"
-						class="mobile-seg-btn"
-						:class="{ active: reading_mode === 'scroll' }"
-						@click="reading_mode = 'scroll'"
-					>
-						{{ $t('readingSettings.modeScroll') }}
-					</button>
-					<button
-						type="button"
-						class="mobile-seg-btn"
-						:class="{ active: reading_mode === 'paged' }"
-						@click="reading_mode = 'paged'"
-					>
-						{{ $t('readingSettings.modePaged') }}
-					</button>
-				</div>
-				<el-select
-					v-else
-					v-model="reading_mode"
-					:placeholder="$t('readingSettings.selectReadingMode')"
-					class="setting-select"
+			<div v-if="isMobile" class="set_card set_card--mobile-picks">
+				<MobileSettingDisclosure
+					:label="$t('readingSettings.readingMode')"
+					:summary="reading_mode_summary"
+					:open="mobile_pick_open === 'readingMode'"
+					@toggle="toggle_mobile_pick('readingMode')"
 				>
-					<el-option :label="$t('readingSettings.modePaged')" value="paged" />
-					<el-option :label="$t('readingSettings.modeScroll')" value="scroll" />
-				</el-select>
-			</div>
-			<div class="set_card">
-				<div class="label">{{ $t('readingSettings.bodyFont') }}</div>
-				<div v-if="isMobile" class="font-chips" role="listbox" :aria-label="$t('readingSettings.bodyFont')">
-					<button
-						v-for="item in fonts"
-						:key="item.value"
-						type="button"
-						class="font-chip"
-						:class="{ on: font_family === item.value }"
-						:aria-selected="font_family === item.value"
-						@click="font_family = item.value"
-					>
-						{{ $t(item.labelKey) }}
-					</button>
-				</div>
-				<el-select v-else v-model="font_family" :placeholder="$t('readingSettings.selectFont')" class="setting-select">
-					<el-option v-for="item in fonts" :key="item.value" :label="$t(item.labelKey)" :value="item.value" />
-				</el-select>
-			</div>
-			<div class="set_card">
-				<div class="label">{{ $t('readingSettings.paper') }}</div>
-				<div
-					v-if="isMobile"
-					class="paper-swatches"
-					role="listbox"
-					:aria-label="$t('readingSettings.paper')"
+					<div class="mobile-seg" role="group" :aria-label="$t('readingSettings.readingMode')">
+						<button
+							type="button"
+							class="mobile-seg-btn"
+							:class="{ active: reading_mode === 'scroll' }"
+							@click="
+								reading_mode = 'scroll';
+								close_mobile_pick();
+							"
+						>
+							{{ $t('readingSettings.modeScroll') }}
+						</button>
+						<button
+							type="button"
+							class="mobile-seg-btn"
+							:class="{ active: reading_mode === 'paged' }"
+							@click="
+								reading_mode = 'paged';
+								close_mobile_pick();
+							"
+						>
+							{{ $t('readingSettings.modePaged') }}
+						</button>
+					</div>
+				</MobileSettingDisclosure>
+
+				<MobileSettingDisclosure
+					:label="$t('readingSettings.bodyFont')"
+					:summary="font_family_summary"
+					:open="mobile_pick_open === 'bodyFont'"
+					@toggle="toggle_mobile_pick('bodyFont')"
 				>
-					<button
-						v-for="item in paper_options"
-						:key="item.value"
-						type="button"
-						class="paper-swatch"
-						:class="{ on: paper === item.value }"
-						:aria-selected="paper === item.value"
-						:title="item.label"
-						@click="paper = item.value"
-					>
+					<div class="font-chips" role="listbox" :aria-label="$t('readingSettings.bodyFont')">
+						<button
+							v-for="item in fonts"
+							:key="item.value"
+							type="button"
+							class="font-chip"
+							:class="{ on: font_family === item.value }"
+							:aria-selected="font_family === item.value"
+							@click="
+								font_family = item.value;
+								close_mobile_pick();
+							"
+						>
+							{{ $t(item.labelKey) }}
+						</button>
+					</div>
+				</MobileSettingDisclosure>
+
+				<MobileSettingDisclosure
+					:label="$t('readingSettings.paper')"
+					:summary="paper_summary"
+					:open="mobile_pick_open === 'paper'"
+					@toggle="toggle_mobile_pick('paper')"
+				>
+					<template #summary-prefix>
 						<span
-							class="paper-dot"
+							class="paper-dot paper-dot--summary"
 							:style="{
-								background: paper_swatches[item.value].bg,
-								color: paper_swatches[item.value].fg,
+								background: paper_swatches[paper].bg,
+								color: paper_swatches[paper].fg,
 							}"
+							aria-hidden="true"
 						/>
-						<span class="paper-name">{{ item.label }}</span>
-					</button>
-				</div>
-				<el-select v-else v-model="paper" :placeholder="$t('readingSettings.selectPaper')" class="setting-select">
-					<el-option v-for="item in paper_options" :key="item.value" :label="item.label" :value="item.value" />
-				</el-select>
+					</template>
+					<div class="paper-swatches" role="listbox" :aria-label="$t('readingSettings.paper')">
+						<button
+							v-for="item in paper_options"
+							:key="item.value"
+							type="button"
+							class="paper-swatch"
+							:class="{ on: paper === item.value }"
+							:aria-selected="paper === item.value"
+							:title="item.label"
+							@click="
+								paper = item.value;
+								if (item.value !== 'custom') close_mobile_pick();
+							"
+						>
+							<span
+								class="paper-dot"
+								:style="{
+									background: paper_swatches[item.value].bg,
+									color: paper_swatches[item.value].fg,
+								}"
+							/>
+							<span class="paper-name">{{ item.label }}</span>
+						</button>
+					</div>
+					<div v-if="paper === 'custom'" class="custom-color-block">
+						<div class="label auto-row">
+							<span>{{ $t('readingSettings.customBg') }}</span>
+							<el-color-picker v-model="custom_bg" size="small" />
+						</div>
+						<div class="label auto-row">
+							<span>{{ $t('readingSettings.customFg') }}</span>
+							<el-color-picker v-model="custom_fg" size="small" />
+						</div>
+						<div class="hint">{{ $t('readingSettings.customColorHint') }}</div>
+					</div>
+				</MobileSettingDisclosure>
+
+				<MobileSettingDisclosure
+					:label="$t('readingSettings.textAlign')"
+					:summary="text_align_summary"
+					:open="mobile_pick_open === 'textAlign'"
+					@toggle="toggle_mobile_pick('textAlign')"
+				>
+					<div class="mobile-seg" role="group" :aria-label="$t('readingSettings.textAlign')">
+						<button
+							v-for="item in align_options"
+							:key="item.value"
+							type="button"
+							class="mobile-seg-btn"
+							:class="{ active: text_align === item.value }"
+							@click="
+								text_align = item.value;
+								close_mobile_pick();
+							"
+						>
+							{{ item.label }}
+						</button>
+					</div>
+				</MobileSettingDisclosure>
 			</div>
+			<template v-else>
+				<div class="set_card">
+					<div class="label">{{ $t('readingSettings.readingMode') }}</div>
+					<el-select
+						v-model="reading_mode"
+						:placeholder="$t('readingSettings.selectReadingMode')"
+						class="setting-select"
+					>
+						<el-option :label="$t('readingSettings.modePaged')" value="paged" />
+						<el-option :label="$t('readingSettings.modeScroll')" value="scroll" />
+					</el-select>
+				</div>
+				<div class="set_card">
+					<div class="label">{{ $t('readingSettings.bodyFont') }}</div>
+					<el-select v-model="font_family" :placeholder="$t('readingSettings.selectFont')" class="setting-select">
+						<el-option v-for="item in fonts" :key="item.value" :label="$t(item.labelKey)" :value="item.value" />
+					</el-select>
+				</div>
+				<div class="set_card">
+					<div class="label">{{ $t('readingSettings.paper') }}</div>
+					<el-select v-model="paper" :placeholder="$t('readingSettings.selectPaper')" class="setting-select">
+						<el-option v-for="item in paper_options" :key="item.value" :label="item.label" :value="item.value" />
+					</el-select>
+				</div>
+			</template>
 			<!-- P2-1：自定义纸张配色（背景 + 字色） -->
-			<div class="set_card" v-if="paper === 'custom'">
+			<div class="set_card" v-if="!isMobile && paper === 'custom'">
 				<div class="label auto-row">
 					<span>{{ $t('readingSettings.customBg') }}</span>
 					<el-color-picker v-model="custom_bg" size="small" />
@@ -463,21 +577,9 @@ function close() {
 				<el-slider v-else v-model="text_indent" class="setting-slider" :min="-8" :max="8" :step="1" />
 				<div class="hint">{{ $t('readingSettings.textIndentHint') }}</div>
 			</div>
-			<div class="set_card">
+			<div v-if="!isMobile" class="set_card">
 				<div class="label">{{ $t('readingSettings.textAlign') }}</div>
-				<div v-if="isMobile" class="mobile-seg" role="group" :aria-label="$t('readingSettings.textAlign')">
-					<button
-						v-for="item in align_options"
-						:key="item.value"
-						type="button"
-						class="mobile-seg-btn"
-						:class="{ active: text_align === item.value }"
-						@click="text_align = item.value"
-					>
-						{{ item.label }}
-					</button>
-				</div>
-				<el-select v-else v-model="text_align" :placeholder="$t('readingSettings.selectAlign')" class="setting-select">
+				<el-select v-model="text_align" :placeholder="$t('readingSettings.selectAlign')" class="setting-select">
 					<el-option v-for="item in align_options" :key="item.value" :label="item.label" :value="item.value" />
 				</el-select>
 			</div>
@@ -564,6 +666,40 @@ function close() {
 	&.is-mobile-sheet {
 		.set_card--mobile-slider {
 			padding: 10px 12px 12px;
+		}
+
+		.set_card--mobile-picks {
+			padding: 4px 12px 8px;
+			gap: 0;
+		}
+
+		.paper-dot--summary {
+			width: 18px;
+			height: 18px;
+			border-radius: 50%;
+			border: 1px solid var(--border-color);
+			flex-shrink: 0;
+		}
+
+		.custom-color-block {
+			margin-top: 12px;
+			padding-top: 12px;
+			border-top: 1px solid var(--border-subtle);
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+
+			.label {
+				font-size: 12px;
+				color: var(--text-color1);
+			}
+
+			.hint {
+				font-size: 11px;
+				color: var(--text-color1);
+				opacity: 0.75;
+				line-height: 1.5;
+			}
 		}
 
 		.mobile-seg {
