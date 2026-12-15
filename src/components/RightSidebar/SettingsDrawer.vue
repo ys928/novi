@@ -11,6 +11,22 @@ import { useAutoReadStore } from '../../store/autoread';
 import { Novel } from '../../api/novel';
 import { ElInputNumber, ElSelect, ElOption, ElSlider, ElSwitch, ElIcon, ElColorPicker, ElMessage } from 'element-plus';
 import { Close } from '@element-plus/icons-vue';
+import ReadingAaSlider from '../reading/ReadingAaSlider.vue';
+
+const paper_swatches: Record<PaperKind, { bg: string; fg: string }> = {
+	default: { bg: 'var(--surface)', fg: 'var(--text-color)' },
+	classic: { bg: '#ffffff', fg: '#2f3238' },
+	sepia: { bg: '#f6eedd', fg: '#4a4238' },
+	parchment: { bg: '#f1e4cd', fg: '#5b4a35' },
+	green: { bg: '#dce8d4', fg: '#2f3d2f' },
+	darkgreen: { bg: '#24312a', fg: '#b8cabb' },
+	dark: { bg: '#17181a', fg: '#c9c9c9' },
+	custom: { bg: '#20242b', fg: '#cdd3de' },
+};
+
+const format_line_height = (v: number) => (v / 10).toFixed(1);
+const format_paragraph_em = (v: number) => (v / 10).toFixed(1);
+const format_auto_read_speed = (v: number) => `${v}s`;
 
 const { t } = useI18n();
 const { isMobile } = useAppShell();
@@ -243,9 +259,18 @@ function close() {
 					{{ $t('readingSettings.clearBookOverride') }}
 				</button>
 			</div>
-			<div class="set_card">
+			<div class="set_card" :class="{ 'set_card--mobile-slider': isMobile }">
 				<div class="label">{{ $t('readingSettings.fontSize') }}</div>
+				<ReadingAaSlider
+					v-if="isMobile"
+					v-model="font_size"
+					variant="fontSize"
+					:min="10"
+					:max="25"
+					:aria-label="$t('readingSettings.fontSize')"
+				/>
 				<el-input-number
+					v-else
 					v-model="font_size"
 					:min="10"
 					:max="25"
@@ -253,9 +278,19 @@ function close() {
 					controls-position="right"
 				/>
 			</div>
-			<div class="set_card">
+			<div class="set_card" :class="{ 'set_card--mobile-slider': isMobile }">
 				<div class="label">{{ $t('readingSettings.fontWeight') }}</div>
+				<ReadingAaSlider
+					v-if="isMobile"
+					v-model="font_weight"
+					variant="fontWeight"
+					:min="100"
+					:max="900"
+					:step="100"
+					:aria-label="$t('readingSettings.fontWeight')"
+				/>
 				<el-input-number
+					v-else
 					v-model="font_weight"
 					:min="100"
 					:max="900"
@@ -265,9 +300,20 @@ function close() {
 					controls-position="right"
 				/>
 			</div>
-			<div class="set_card">
+			<div class="set_card" :class="{ 'set_card--mobile-slider': isMobile }">
 				<div class="label">{{ $t('readingSettings.lineHeight') }}</div>
+				<ReadingAaSlider
+					v-if="isMobile"
+					v-model="line_height"
+					variant="lineHeight"
+					:min="10"
+					:max="25"
+					:step="1"
+					:format="format_line_height"
+					:aria-label="$t('readingSettings.lineHeight')"
+				/>
 				<el-input-number
+					v-else
 					v-model="line_height"
 					:min="10"
 					:max="25"
@@ -279,20 +325,82 @@ function close() {
 			</div>
 			<div class="set_card">
 				<div class="label">{{ $t('readingSettings.readingMode') }}</div>
-				<el-select v-model="reading_mode" :placeholder="$t('readingSettings.selectReadingMode')" class="setting-select">
+				<div v-if="isMobile" class="mobile-seg" role="group" :aria-label="$t('readingSettings.readingMode')">
+					<button
+						type="button"
+						class="mobile-seg-btn"
+						:class="{ active: reading_mode === 'scroll' }"
+						@click="reading_mode = 'scroll'"
+					>
+						{{ $t('readingSettings.modeScroll') }}
+					</button>
+					<button
+						type="button"
+						class="mobile-seg-btn"
+						:class="{ active: reading_mode === 'paged' }"
+						@click="reading_mode = 'paged'"
+					>
+						{{ $t('readingSettings.modePaged') }}
+					</button>
+				</div>
+				<el-select
+					v-else
+					v-model="reading_mode"
+					:placeholder="$t('readingSettings.selectReadingMode')"
+					class="setting-select"
+				>
 					<el-option :label="$t('readingSettings.modePaged')" value="paged" />
 					<el-option :label="$t('readingSettings.modeScroll')" value="scroll" />
 				</el-select>
 			</div>
 			<div class="set_card">
 				<div class="label">{{ $t('readingSettings.bodyFont') }}</div>
-				<el-select v-model="font_family" :placeholder="$t('readingSettings.selectFont')" class="setting-select">
+				<div v-if="isMobile" class="font-chips" role="listbox" :aria-label="$t('readingSettings.bodyFont')">
+					<button
+						v-for="item in fonts"
+						:key="item.value"
+						type="button"
+						class="font-chip"
+						:class="{ on: font_family === item.value }"
+						:aria-selected="font_family === item.value"
+						@click="font_family = item.value"
+					>
+						{{ $t(item.labelKey) }}
+					</button>
+				</div>
+				<el-select v-else v-model="font_family" :placeholder="$t('readingSettings.selectFont')" class="setting-select">
 					<el-option v-for="item in fonts" :key="item.value" :label="$t(item.labelKey)" :value="item.value" />
 				</el-select>
 			</div>
 			<div class="set_card">
 				<div class="label">{{ $t('readingSettings.paper') }}</div>
-				<el-select v-model="paper" :placeholder="$t('readingSettings.selectPaper')" class="setting-select">
+				<div
+					v-if="isMobile"
+					class="paper-swatches"
+					role="listbox"
+					:aria-label="$t('readingSettings.paper')"
+				>
+					<button
+						v-for="item in paper_options"
+						:key="item.value"
+						type="button"
+						class="paper-swatch"
+						:class="{ on: paper === item.value }"
+						:aria-selected="paper === item.value"
+						:title="item.label"
+						@click="paper = item.value"
+					>
+						<span
+							class="paper-dot"
+							:style="{
+								background: paper_swatches[item.value].bg,
+								color: paper_swatches[item.value].fg,
+							}"
+						/>
+						<span class="paper-name">{{ item.label }}</span>
+					</button>
+				</div>
+				<el-select v-else v-model="paper" :placeholder="$t('readingSettings.selectPaper')" class="setting-select">
 					<el-option v-for="item in paper_options" :key="item.value" :label="item.label" :value="item.value" />
 				</el-select>
 			</div>
@@ -308,28 +416,68 @@ function close() {
 				</div>
 				<div class="hint">{{ $t('readingSettings.customColorHint') }}</div>
 			</div>
-			<div class="set_card">
+			<div v-if="!isMobile" class="set_card">
 				<div class="label">{{ $t('readingSettings.readingWidth', { px: reading_width }) }}</div>
 				<el-slider v-model="reading_width" class="setting-slider" :min="520" :max="1200" :step="20" />
 			</div>
-			<div class="set_card">
+			<div class="set_card" :class="{ 'set_card--mobile-slider': isMobile }">
 				<div class="label">{{ $t('readingSettings.pageMargin', { px: page_margin }) }}</div>
-				<el-slider v-model="page_margin" class="setting-slider" :min="8" :max="96" :step="4" />
+				<ReadingAaSlider
+					v-if="isMobile"
+					v-model="page_margin"
+					variant="plain"
+					:min="8"
+					:max="96"
+					:step="4"
+					:aria-label="$t('readingSettings.pageMargin', { px: page_margin })"
+				/>
+				<el-slider v-else v-model="page_margin" class="setting-slider" :min="8" :max="96" :step="4" />
 			</div>
-			<div class="set_card">
+			<div class="set_card" :class="{ 'set_card--mobile-slider': isMobile }">
 				<div class="label">
 					{{ $t('readingSettings.paragraphSpacing', { em: (paragraph_spacing / 10).toFixed(1) }) }}
 				</div>
-				<el-slider v-model="paragraph_spacing" class="setting-slider" :min="0" :max="20" :step="1" />
+				<ReadingAaSlider
+					v-if="isMobile"
+					v-model="paragraph_spacing"
+					variant="plain"
+					:min="0"
+					:max="20"
+					:step="1"
+					:format="format_paragraph_em"
+					:aria-label="$t('readingSettings.paragraphSpacing', { em: (paragraph_spacing / 10).toFixed(1) })"
+				/>
+				<el-slider v-else v-model="paragraph_spacing" class="setting-slider" :min="0" :max="20" :step="1" />
 			</div>
-			<div class="set_card">
+			<div class="set_card" :class="{ 'set_card--mobile-slider': isMobile }">
 				<div class="label">{{ indent_label }}</div>
-				<el-slider v-model="text_indent" class="setting-slider" :min="-8" :max="8" :step="1" />
+				<ReadingAaSlider
+					v-if="isMobile"
+					v-model="text_indent"
+					variant="plain"
+					:min="-8"
+					:max="8"
+					:step="1"
+					:aria-label="indent_label"
+				/>
+				<el-slider v-else v-model="text_indent" class="setting-slider" :min="-8" :max="8" :step="1" />
 				<div class="hint">{{ $t('readingSettings.textIndentHint') }}</div>
 			</div>
 			<div class="set_card">
 				<div class="label">{{ $t('readingSettings.textAlign') }}</div>
-				<el-select v-model="text_align" :placeholder="$t('readingSettings.selectAlign')" class="setting-select">
+				<div v-if="isMobile" class="mobile-seg" role="group" :aria-label="$t('readingSettings.textAlign')">
+					<button
+						v-for="item in align_options"
+						:key="item.value"
+						type="button"
+						class="mobile-seg-btn"
+						:class="{ active: text_align === item.value }"
+						@click="text_align = item.value"
+					>
+						{{ item.label }}
+					</button>
+				</div>
+				<el-select v-else v-model="text_align" :placeholder="$t('readingSettings.selectAlign')" class="setting-select">
 					<el-option v-for="item in align_options" :key="item.value" :label="item.label" :value="item.value" />
 				</el-select>
 			</div>
@@ -345,7 +493,17 @@ function close() {
 					/>
 				</div>
 				<template v-if="auto_read">
-					<el-slider v-model="auto_read_speed" class="setting-slider" :min="0.5" :max="15" :step="0.5" />
+					<ReadingAaSlider
+						v-if="isMobile"
+						v-model="auto_read_speed"
+						variant="plain"
+						:min="0.5"
+						:max="15"
+						:step="0.5"
+						:format="format_auto_read_speed"
+						:aria-label="$t('readingSettings.autoRead')"
+					/>
+					<el-slider v-else v-model="auto_read_speed" class="setting-slider" :min="0.5" :max="15" :step="0.5" />
 					<div class="hint">{{ $t('readingSettings.autoReadSpeedHint', { speed: auto_read_speed }) }}</div>
 				</template>
 				<div v-else class="hint">{{ $t('readingSettings.autoReadOffHint') }}</div>
@@ -404,6 +562,118 @@ function close() {
 	animation: panel-enter-right 0.2s var(--ease);
 
 	&.is-mobile-sheet {
+		.set_card--mobile-slider {
+			padding: 10px 12px 12px;
+		}
+
+		.mobile-seg {
+			display: flex;
+			border: 1px solid var(--border-color);
+			border-radius: var(--radius-sm);
+			overflow: hidden;
+			background: var(--surface);
+
+			.mobile-seg-btn {
+				flex: 1;
+				min-height: var(--tap-min, 44px);
+				padding: 8px 10px;
+				border: none;
+				background: transparent;
+				color: var(--text-color1);
+				font-size: 13px;
+				line-height: 1.3;
+				cursor: pointer;
+				transition:
+					background-color 0.15s var(--ease),
+					color 0.15s var(--ease);
+
+				&:not(:last-child) {
+					border-right: 1px solid var(--border-color);
+				}
+
+				&.active {
+					background: var(--active-color);
+					color: var(--accent-strong);
+					font-weight: 500;
+				}
+			}
+		}
+
+		.font-chips {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
+
+			.font-chip {
+				min-height: 36px;
+				padding: 6px 14px;
+				border-radius: 999px;
+				border: 1px solid var(--border-color);
+				background: var(--surface);
+				color: var(--text-color1);
+				font-size: 13px;
+				cursor: pointer;
+				transition:
+					border-color 0.15s var(--ease),
+					background-color 0.15s var(--ease),
+					color 0.15s var(--ease);
+
+				&.on {
+					border-color: var(--accent-strong);
+					background: var(--active-color);
+					color: var(--accent-strong);
+					font-weight: 500;
+				}
+			}
+		}
+
+		.paper-swatches {
+			display: grid;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 8px;
+
+			.paper-swatch {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 6px;
+				padding: 8px 4px;
+				border: 1px solid transparent;
+				border-radius: var(--radius-sm);
+				background: transparent;
+				cursor: pointer;
+				transition:
+					border-color 0.15s var(--ease),
+					background-color 0.15s var(--ease);
+
+				&.on {
+					border-color: var(--accent-strong);
+					background: var(--active-color);
+				}
+
+				.paper-dot {
+					width: 32px;
+					height: 32px;
+					border-radius: 50%;
+					border: 1px solid var(--border-color);
+					box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+				}
+
+				.paper-name {
+					width: 100%;
+					font-size: 10px;
+					line-height: 1.25;
+					text-align: center;
+					color: var(--text-color1);
+					overflow: hidden;
+					text-overflow: ellipsis;
+					display: -webkit-box;
+					-webkit-line-clamp: 2;
+					-webkit-box-orient: vertical;
+				}
+			}
+		}
+
 		position: fixed;
 		left: 0;
 		right: 0;
