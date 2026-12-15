@@ -183,7 +183,7 @@ function toggle_theme() {
 .TopBar {
 	height: var(--titlebar-h);
 	min-height: var(--titlebar-h);
-	padding: 0 4px 0 10px;
+	padding: 0 0 0 10px;
 	display: grid;
 	grid-template-columns: 1fr minmax(0, 2fr) 1fr;
 	align-items: center;
