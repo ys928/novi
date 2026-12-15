@@ -195,13 +195,17 @@ onUnmounted(stop_capture);
 
 					<div class="mobile-section-label">{{ $t('appSettings.update') }}</div>
 					<div class="mobile-group">
-						<div class="mobile-row mobile-row--field">
+						<button
+							type="button"
+							class="mobile-row mobile-row--btn"
+							:disabled="update_checking"
+							@click="on_check_update"
+						>
 							<span class="row-label">{{ $t('update.currentVersion') }}</span>
-							<span class="row-value">v{{ app_version }}</span>
-							<el-button size="small" :loading="update_checking" @click="on_check_update">
-								{{ $t('update.check') }}
-							</el-button>
-						</div>
+							<span class="row-value">
+								{{ update_checking ? $t('update.checking') : `v${app_version}` }}
+							</span>
+						</button>
 					</div>
 
 					<div class="mobile-section-label">{{ $t('appSettings.backup') }}</div>
@@ -701,8 +705,13 @@ onUnmounted(stop_capture);
 		text-align: left;
 		cursor: pointer;
 
-		&:active {
+		&:active:not(:disabled) {
 			background: var(--hover-color);
+		}
+
+		&:disabled {
+			cursor: default;
+			opacity: 0.75;
 		}
 	}
 
@@ -724,5 +733,6 @@ onUnmounted(stop_capture);
 			min-height: 32px;
 		}
 	}
+
 }
 </style>
