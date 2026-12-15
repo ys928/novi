@@ -204,10 +204,7 @@ export const useNovelStore = defineStore('novel', () => {
 				}
 				path.value = filepath;
 				book_id.value = ret.book_id;
-				const com_path = filepath.replaceAll('\\', '/');
-				const idx = com_path.lastIndexOf('/');
-				const filename = com_path.substring(idx + 1);
-				name.value = filename.substring(0, filename.lastIndexOf('.'));
+				name.value = ret.name;
 				encoding.value = ret.encoding || 'UTF-8';
 				const ok = await finish_open();
 				if (ok && ret.auto_detected && encoding.value !== 'UTF-8') {

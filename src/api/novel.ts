@@ -52,6 +52,8 @@ export type EncodingPreview = {
 export type OpenTxtResult = {
 	status: 'ok' | 'need_pick';
 	book_id: string;
+	/** 与书架一致的显示名（Android 入库路径含 UUID 时不从 path 截取） */
+	name: string;
 	encoding: string | null;
 	auto_detected: boolean;
 	previews: EncodingPreview[];

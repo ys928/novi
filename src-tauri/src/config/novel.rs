@@ -731,6 +731,16 @@ pub fn get_nov_encoding(path: &str) -> Option<String> {
     get_nov_encoding_by_path(path)
 }
 
+/// 书籍显示名：优先书库记录（移动端复制入库后路径带 UUID 后缀），否则回退路径文件名主干。
+pub fn get_nov_display_name(path: &str) -> String {
+    if let Some(rec) = get_novel_record_by_path(path) {
+        if !rec.name.is_empty() {
+            return rec.name;
+        }
+    }
+    book_title_from_file_name(&import_path_file_hint(path))
+}
+
 /// 删除指定书籍记录（按 `book_id`）
 #[tauri::command(async)]
 pub fn cfg_nov_del_record(book_id: &str) {

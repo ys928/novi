@@ -1,7 +1,4 @@
-use std::{
-    path::Path,
-    sync::{Arc, Mutex, OnceLock},
-};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -9,8 +6,8 @@ use serde::{Deserialize, Serialize};
 use crate::book::OpenedBook;
 use crate::config::novel::{
     add_nov_bookmark, add_nov_highlight, add_nov_record, del_nov_bookmark, del_nov_highlight,
-    get_nov_bookmarks, get_nov_encoding, get_nov_highlights, get_nov_progress, set_nov_progress,
-    BookFormat, Bookmark, Chapter, Highlight, Progress,
+    get_nov_bookmarks, get_nov_display_name, get_nov_encoding, get_nov_highlights,
+    get_nov_progress, set_nov_progress, BookFormat, Bookmark, Chapter, Highlight, Progress,
 };
 use crate::txt_encoding::{self, EncodingPreview};
 
@@ -27,6 +24,8 @@ pub struct Novel {
 pub struct OpenTxtResult {
     pub status: String,
     pub book_id: String,
+    /// 书库显示名（与书架一致；不依赖带 UUID 的本地存储路径）
+    pub name: String,
     pub encoding: Option<String>,
     pub auto_detected: bool,
     pub previews: Vec<EncodingPreview>,
@@ -90,11 +89,6 @@ pub fn fs_path_exists(path: &str) -> bool {
 pub fn novel_open_txt(filepath: &str, encoding: Option<String>) -> Result<OpenTxtResult, String> {
     let bytes = std::fs::read(filepath).map_err(|e| format!("无法读取文件：{e}"))?;
 
-    let name = Path::new(filepath)
-        .file_stem()
-        .map(|s| s.to_string_lossy().to_string())
-        .unwrap_or_else(|| "未命名".to_string());
-
     let forced = encoding.as_deref().map(str::trim).filter(|s| !s.is_empty());
 
     let outcome = if let Some(label) = forced {
@@ -104,23 +98,27 @@ pub fn novel_open_txt(filepath: &str, encoding: Option<String>) -> Result<OpenTx
         txt_encoding::detect_and_decode(&bytes, hint.as_deref(), is_title)?
     };
 
+    let display_name = get_nov_display_name(filepath);
+
     if outcome.low_confidence && forced.is_none() {
         // 用户尚未确认编码，此时不建档，避免取消选择后历史里留下无进度的空记录
         return Ok(OpenTxtResult {
             status: "need_pick".to_string(),
             book_id: crate::config::novel::book_id_for_path(filepath).unwrap_or_default(),
+            name: display_name,
             encoding: Some(outcome.encoding),
             auto_detected: true,
             previews: txt_encoding::preview_encodings(&bytes, is_title),
         });
     }
 
+    let book_id = add_nov_record(filepath, Some(&outcome.encoding));
+    let display_name = get_nov_display_name(filepath);
+
     let mut nov = parse_novel_text(&outcome.text);
-    nov.name = name;
+    nov.name = display_name.clone();
     nov.path = filepath.to_string();
     nov.encoding = outcome.encoding.clone();
-
-    let book_id = add_nov_record(filepath, Some(&outcome.encoding));
     nov.book_id = book_id.clone();
 
     replace_opened_book(OpenedBook::Txt(nov));
@@ -128,6 +126,7 @@ pub fn novel_open_txt(filepath: &str, encoding: Option<String>) -> Result<OpenTx
     Ok(OpenTxtResult {
         status: "ok".to_string(),
         book_id,
+        name: display_name,
         encoding: Some(outcome.encoding),
         auto_detected: forced.is_none() && !outcome.used_hint,
         previews: Vec::new(),
