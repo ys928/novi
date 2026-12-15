@@ -43,9 +43,16 @@ export const useLibraryStore = defineStore('library', () => {
 	// P2-4：书架标签筛选（会话内状态，不持久化；空串 = 全部）
 	const filterTag = ref('');
 
+	/** 书架 / 历史批量管理（多选）；供安卓返回层栈消费 */
+	const batchSelectActive = ref(false);
+
+	function set_batch_select_active(active: boolean) {
+		batchSelectActive.value = active;
+	}
+
 	function bump() {
 		version.value += 1;
 	}
 
-	return { version, viewMode, sort, filterTag, bump };
+	return { version, viewMode, sort, filterTag, batchSelectActive, set_batch_select_active, bump };
 });

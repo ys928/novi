@@ -190,8 +190,12 @@ async function save_tags() {
 }
 
 // ---- P2-5：批量管理（多选移出书库 / 删除本地文件，两种操作严格区分） ----
-const select_mode = ref(false);
+const { batchSelectActive: select_mode } = storeToRefs(library_store);
 const selected_ids = ref(new Set<string>());
+
+watch(select_mode, (active) => {
+	if (!active) selected_ids.value = new Set();
+});
 
 function toggle_select(item: LibraryRecord) {
 	const s = new Set(selected_ids.value);
