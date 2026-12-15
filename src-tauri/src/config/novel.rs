@@ -312,7 +312,11 @@ pub fn cfg_nov_expand_import_paths(paths: Vec<String>) -> Vec<String> {
 pub fn add_nov_record(path: &str, encoding: Option<&str>) -> String {
     let mut book_id = String::new();
     with_config(|cfg| {
-        if let Some(pos) = cfg.record.iter().position(|r| library_paths_equal(&r.path, path)) {
+        if let Some(pos) = cfg
+            .record
+            .iter()
+            .position(|r| library_paths_equal(&r.path, path))
+        {
             let rec = &mut cfg.record[pos];
             book_id = rec.book_id.clone();
             rec.path_missing = false;
@@ -583,7 +587,11 @@ fn push_new_book_record(
         return;
     }
     if let Some(fp) = content_hash {
-        if cfg.record.iter().any(|r| r.content_hash.as_deref() == Some(fp)) {
+        if cfg
+            .record
+            .iter()
+            .any(|r| r.content_hash.as_deref() == Some(fp))
+        {
             return;
         }
     }
