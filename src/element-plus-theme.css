@@ -247,6 +247,11 @@ html.dark .el-switch.is-checked .el-switch__core .el-switch__action {
 	box-shadow: var(--shadow-md);
 }
 
+/* 手机壳：Message 在 body 层，与 MainWindow 的 safe-area 对齐；顶距由 ElConfigProvider message.offset 为主 */
+html.shell-mobile .el-message {
+	max-width: min(420px, calc(100vw - 24px));
+}
+
 .el-popper.is-light,
 .el-select__popper.el-popper,
 .el-dropdown__popper.el-popper {

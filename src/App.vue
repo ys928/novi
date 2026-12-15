@@ -5,6 +5,7 @@ import MobileShell from './shell/MobileShell.vue';
 import { useAppShell } from './composables/useAppShell';
 import FocusModeIndicator from './components/FocusModeIndicator.vue';
 import { computed, defineAsyncComponent, onBeforeMount, onMounted, onUnmounted, ref } from 'vue';
+import { read_safe_area_inset_top } from './platform/safeArea';
 import { ElConfigProvider } from 'element-plus';
 import zhCn from 'element-plus/es/locale/lang/zh-cn';
 import en from 'element-plus/es/locale/lang/en';
@@ -51,6 +52,14 @@ const novel_store = useNovelStore();
 const locale_store = useLocaleStore();
 const { isMobile } = useAppShell();
 const element_locale = computed(() => (locale_store.locale === 'zh-CN' ? zhCn : en));
+
+/** Element Plus 默认距顶 16px；挂载在 body，需叠加安全区，避免顶到系统状态栏 */
+const ELEMENT_MESSAGE_DEFAULT_OFFSET = 16;
+const MOBILE_MESSAGE_GAP_BELOW_SAFE = 16;
+const mobile_message_offset = ref(ELEMENT_MESSAGE_DEFAULT_OFFSET);
+const element_message_config = computed(() =>
+	isMobile.value ? { offset: mobile_message_offset.value } : undefined,
+);
 // P2-6：一键加书签对话框
 const bookmark_quick_add = ref<InstanceType<typeof BookmarkQuickAdd> | null>(null);
 // P1-3：专注模式下 chrome 悬停唤出（顶 / 底热区短暂显示，超时隐藏）
@@ -143,6 +152,11 @@ function on_document_keydown(e: KeyboardEvent) {
 }
 
 onBeforeMount(async () => {
+	if (isMobile.value) {
+		document.documentElement.classList.add('shell-mobile');
+		mobile_message_offset.value =
+			ELEMENT_MESSAGE_DEFAULT_OFFSET + read_safe_area_inset_top() + MOBILE_MESSAGE_GAP_BELOW_SAFE;
+	}
 	const setting = await invoke<app_style>('cfg_app_get_style', {});
 	style_store.set(
 		setting.font_size,
@@ -184,7 +198,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-	<el-config-provider :locale="element_locale">
+	<el-config-provider :locale="element_locale" :message="element_message_config">
 		<div
 			class="MainWindow"
 			:class="{ 'mobile-shell': isMobile }"
