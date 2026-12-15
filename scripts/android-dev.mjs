@@ -1,3 +1,4 @@
+/* global setInterval, clearInterval */
 /**
  * Android 真机 USB 开发：把设备上的 localhost:1420/1421 转发到本机 Vite，
  * 否则 WebView 连不上 devUrl 会回退到 APK 里内嵌的旧 dist（表现为 UI/HMR 不更新）。
