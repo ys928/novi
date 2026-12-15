@@ -52,6 +52,14 @@ const library_store = useLibraryStore();
 const props = withDefaults(defineProps<{ variant?: 'shelf' | 'history' }>(), { variant: 'history' });
 const panel_title = computed(() => (props.variant === 'shelf' ? t('library.shelf') : t('library.history')));
 const empty_text = computed(() => (props.variant === 'shelf' ? t('library.emptyShelf') : t('library.emptyHistory')));
+const empty_primary = computed(() => {
+	const i = empty_text.value.indexOf('\n');
+	return i === -1 ? empty_text.value : empty_text.value.slice(0, i);
+});
+const empty_secondary = computed(() => {
+	const i = empty_text.value.indexOf('\n');
+	return i === -1 ? '' : empty_text.value.slice(i + 1);
+});
 const sort_locale = computed(() => (locale_store.locale === 'zh-CN' ? 'zh-Hans-CN' : 'en'));
 
 const ref_div_history_list = ref() as Ref<HTMLElement>;
@@ -686,7 +694,10 @@ function open_tag_from_menu() {
 								<span class="pct">{{ item.progress_pct }}%</span>
 							</div>
 						</div>
-						<div v-if="visible_records.length === 0" class="panel-empty">{{ empty_text }}</div>
+						<div v-if="visible_records.length === 0" class="panel-empty">
+							<p class="panel-empty-title">{{ empty_primary }}</p>
+							<p v-if="empty_secondary" class="panel-empty-hint">{{ empty_secondary }}</p>
+						</div>
 					</div>
 					<!-- 列表视图（历史面板沿用） -->
 					<div v-else ref="ref_div_history_list">
@@ -726,7 +737,8 @@ function open_tag_from_menu() {
 							</div>
 						</div>
 						<div v-if="visible_records.length === 0" class="panel-empty">
-							{{ empty_text }}
+							<p class="panel-empty-title">{{ empty_primary }}</p>
+							<p v-if="empty_secondary" class="panel-empty-hint">{{ empty_secondary }}</p>
 						</div>
 					</div>
 				</el-scrollbar>
@@ -1207,12 +1219,29 @@ function open_tag_from_menu() {
 		}
 	}
 
+	.panel-empty {
+		.panel-empty-title {
+			margin: 0;
+			font-weight: 600;
+			color: var(--text-color);
+		}
+
+		.panel-empty-hint {
+			margin: 8px 0 0;
+			color: var(--text-color1);
+		}
+	}
+
 	// P2-3：网格视图
 	.grid-list {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 10px;
 		padding: 2px 4px 8px;
+
+		.panel-empty {
+			grid-column: 1 / -1;
+		}
 
 		.grid-item {
 			position: relative;
@@ -1353,11 +1382,46 @@ function open_tag_from_menu() {
 			}
 		}
 
+		.panel-list:has(.panel-empty) {
+			:deep(.el-scrollbar__view) {
+				min-height: 100%;
+				display: flex;
+				flex-direction: column;
+			}
+
+			:deep(.el-scrollbar__view > *) {
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+			}
+		}
+
+		.grid-list:has(> .panel-empty:only-child) {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			padding: 24px 16px 32px;
+		}
+
 		.panel-empty {
-			padding: 32px 20px;
-			font-size: 14px;
-			line-height: 1.6;
-			white-space: pre-line;
+			width: 100%;
+			max-width: 300px;
+			padding: 0 8px;
+			text-align: center;
+
+			.panel-empty-title {
+				font-size: 17px;
+				line-height: 1.45;
+				letter-spacing: 0.02em;
+			}
+
+			.panel-empty-hint {
+				font-size: 15px;
+				line-height: 1.55;
+				margin-top: 10px;
+			}
 		}
 	}
 }
