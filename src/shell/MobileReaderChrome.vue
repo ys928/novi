@@ -84,12 +84,6 @@ async function back_to_shelf() {
 					<span class="book-name">{{ novel_store.name }}</span>
 					<span class="chapter-name" :title="chapter_title">{{ chapter_title }}</span>
 				</div>
-				<button class="icon-btn" :title="t('nav.toc')" @click="layout_store.open_secondary('toc')">
-					<el-icon size="18"><Tickets /></el-icon>
-				</button>
-				<button class="icon-btn" :title="t('nav.find')" @click="layout_store.open_secondary('find')">
-					<el-icon size="18"><Search /></el-icon>
-				</button>
 			</header>
 		</Transition>
 
