@@ -291,9 +291,19 @@ onUnmounted(stop_capture);
 			<!-- 软件更新：当前版本 + 手动检查 -->
 			<div class="section-label">{{ $t('appSettings.update') }}</div>
 			<div class="update-box">
-				<span class="update-version">v{{ app_version }}</span>
-				<button class="entry-btn" :disabled="update_checking" @click="on_check_update">
-					{{ update_checking ? $t('update.checking') : $t('update.check') }}
+				<div class="update-meta">
+					<span class="update-label">{{ $t('update.currentVersion') }}</span>
+					<span class="update-version">v{{ app_version }}</span>
+				</div>
+				<button
+					type="button"
+					class="update-check-btn"
+					:class="{ 'is-checking': update_checking }"
+					:disabled="update_checking"
+					@click="on_check_update"
+				>
+					<span v-if="update_checking" class="update-check-spinner" aria-hidden="true" />
+					<span>{{ update_checking ? $t('update.checking') : $t('update.check') }}</span>
 				</button>
 			</div>
 			<div class="section-label">{{ $t('appSettings.backup') }}</div>
@@ -512,17 +522,85 @@ onUnmounted(stop_capture);
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 10px;
+		gap: 12px;
+
+		.update-meta {
+			min-width: 0;
+			display: flex;
+			flex-direction: column;
+			gap: 2px;
+		}
+
+		.update-label {
+			font-size: 11px;
+			color: var(--text-color1);
+			line-height: 1.3;
+		}
 
 		.update-version {
 			font-size: 12px;
-			color: var(--text-color1);
+			color: var(--text-color);
 			font-variant-numeric: tabular-nums;
+			font-weight: 500;
 		}
 
-		.entry-btn {
+		.update-check-btn {
 			flex-shrink: 0;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 6px;
+			padding: 5px 12px;
+			border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border-color));
+			border-radius: var(--radius-sm);
+			background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+			color: var(--accent-strong);
+			font-size: 11px;
+			line-height: 1.35;
+			white-space: nowrap;
+			cursor: pointer;
+			transition:
+				background-color 0.18s var(--ease),
+				border-color 0.18s var(--ease),
+				color 0.18s var(--ease),
+				opacity 0.18s var(--ease);
+
+			&:hover:not(:disabled) {
+				background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+				border-color: color-mix(in srgb, var(--accent) 50%, var(--border-color));
+				color: var(--text-color);
+			}
+
+			&:active:not(:disabled) {
+				background: color-mix(in srgb, var(--accent) 22%, var(--hover-color));
+			}
+
+			&:disabled {
+				cursor: default;
+				opacity: 0.85;
+			}
+
+			&.is-checking {
+				border-color: var(--border-color);
+				background: var(--surface);
+				color: var(--text-color1);
+			}
 		}
+
+		.update-check-spinner {
+			width: 12px;
+			height: 12px;
+			border: 2px solid color-mix(in srgb, var(--text-color1) 35%, transparent);
+			border-top-color: var(--accent-strong);
+			border-radius: 50%;
+			animation: update-spin 0.75s linear infinite;
+		}
+	}
+}
+
+@keyframes update-spin {
+	to {
+		transform: rotate(360deg);
 	}
 }
 
