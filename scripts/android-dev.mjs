@@ -28,8 +28,17 @@ function runAdbReverse() {
 
 const reversed = runAdbReverse();
 const extra = process.argv.slice(2);
-/** 未做 reverse 时用 LAN IP 模式，与 Tauri Windows 默认行为一致 */
-const tauriArgs = ['android', 'dev', ...(reversed ? [] : ['--host']), ...extra];
+/**
+ * 真机 + Windows：Tauri 默认把 devUrl 改成本机局域网 IP；USB 场景手机往往访问不到该 IP，
+ * WebView 连不上 Vite 后会落到无资源的 http://tauri.localhost。
+ * adb reverse 成功后必须显式 `--host 127.0.0.1`（CLI 只认 IP，不认字符串 localhost）。
+ */
+const tauriArgs = [
+	'android',
+	'dev',
+	...(reversed ? ['--host', '127.0.0.1'] : ['--host']),
+	...extra,
+];
 
 const child = spawn(process.platform === 'win32' ? 'bun.exe' : 'bun', ['x', 'tauri', ...tauriArgs], {
 	stdio: 'inherit',

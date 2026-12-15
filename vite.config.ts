@@ -20,8 +20,15 @@ export default defineConfig(async () => ({
 		hmr: devHost
 			? {
 					protocol: 'ws',
-					host: devHost,
+					// adb reverse 后手机侧用 127.0.0.1/localhost 等价；统一 localhost 避免部分 WebView 差异
+					host:
+						devHost === '127.0.0.1' || devHost === '::1'
+							? 'localhost'
+							: devHost,
 					port: 1421,
+					...(devHost === '127.0.0.1' || devHost === '::1'
+						? { clientPort: 1421 }
+						: {}),
 				}
 			: androidDev
 				? {
