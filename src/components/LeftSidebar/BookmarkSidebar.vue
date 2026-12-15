@@ -34,7 +34,7 @@ const { isMobile } = useAppShell();
 
 	.sub-tabs {
 		display: flex;
-		margin: 0 12px 8px;
+		margin: 14px 12px 8px;
 		border: 1px solid var(--border-color);
 		border-radius: var(--radius-sm);
 		overflow: hidden;
