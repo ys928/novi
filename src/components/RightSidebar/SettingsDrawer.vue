@@ -29,6 +29,12 @@ const format_line_height = (v: number) => (v / 10).toFixed(1);
 const format_paragraph_em = (v: number) => (v / 10).toFixed(1);
 const format_auto_read_speed = (v: number) => `${v}s`;
 
+/** 安卓端页边距超过约 30px 后视觉变化很小 */
+const MOBILE_PAGE_MARGIN_MIN = 8;
+const MOBILE_PAGE_MARGIN_MAX = 30;
+const MOBILE_TEXT_INDENT_MIN = -4;
+const MOBILE_TEXT_INDENT_MAX = 4;
+
 const { t } = useI18n();
 const { isMobile } = useAppShell();
 const style_store = useStyleStore();
@@ -70,6 +76,19 @@ const custom_fg = ref('#cdd3de');
 const paragraph_spacing = ref(7);
 const text_indent = ref(0);
 const text_align = ref<TextAlign>('left');
+
+const mobile_page_margin = computed({
+	get: () => Math.min(MOBILE_PAGE_MARGIN_MAX, Math.max(MOBILE_PAGE_MARGIN_MIN, page_margin.value)),
+	set: (v: number) => {
+		page_margin.value = v;
+	},
+});
+const mobile_text_indent = computed({
+	get: () => Math.min(MOBILE_TEXT_INDENT_MAX, Math.max(MOBILE_TEXT_INDENT_MIN, text_indent.value)),
+	set: (v: number) => {
+		text_indent.value = v;
+	},
+});
 // 首行缩进标签随取值正负变化（正数额外缩进 / 负数移除行首空白）
 const indent_label = computed(() => {
 	const v = text_indent.value;
@@ -538,12 +557,12 @@ function close() {
 				<div class="label">{{ $t('readingSettings.pageMargin', { px: page_margin }) }}</div>
 				<ReadingAaSlider
 					v-if="isMobile"
-					v-model="page_margin"
+					v-model="mobile_page_margin"
 					variant="plain"
-					:min="8"
-					:max="96"
-					:step="4"
-					:aria-label="$t('readingSettings.pageMargin', { px: page_margin })"
+					:min="MOBILE_PAGE_MARGIN_MIN"
+					:max="MOBILE_PAGE_MARGIN_MAX"
+					:step="2"
+					:aria-label="$t('readingSettings.pageMargin', { px: mobile_page_margin })"
 				/>
 				<el-slider v-else v-model="page_margin" class="setting-slider" :min="8" :max="96" :step="4" />
 			</div>
@@ -567,10 +586,10 @@ function close() {
 				<div class="label">{{ indent_label }}</div>
 				<ReadingAaSlider
 					v-if="isMobile"
-					v-model="text_indent"
+					v-model="mobile_text_indent"
 					variant="plain"
-					:min="-8"
-					:max="8"
+					:min="MOBILE_TEXT_INDENT_MIN"
+					:max="MOBILE_TEXT_INDENT_MAX"
 					:step="1"
 					:aria-label="indent_label"
 				/>
@@ -666,6 +685,12 @@ function close() {
 	&.is-mobile-sheet {
 		.set_card--mobile-slider {
 			padding: 10px 12px 12px;
+			-webkit-tap-highlight-color: transparent;
+
+			.label,
+			.hint {
+				pointer-events: none;
+			}
 		}
 
 		.set_card--mobile-picks {
