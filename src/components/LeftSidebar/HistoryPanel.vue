@@ -18,7 +18,7 @@ import {
 	ElMessageBox,
 	ElIcon,
 } from 'element-plus';
-import { ArrowLeft, Grid, List } from '@element-plus/icons-vue';
+import { ArrowLeft, Delete, DocumentRemove, Grid, List } from '@element-plus/icons-vue';
 import * as dialog from '../../platform/dialog';
 import { import_to_library, import_result_message } from '../../composables/useBookImport';
 import { close_secondary_if_overlay } from '../../composables/useOverlayNavigation';
@@ -313,6 +313,8 @@ function on_item_touch_start(item: LibraryRecord) {
 	clear_long_press();
 	long_press_timer = window.setTimeout(() => {
 		suppress_item_click.value = true;
+		is_show_menu.value = false;
+		cur_item = null;
 		set_mobile_search_open(false);
 		select_mode.value = true;
 		toggle_select(item);
@@ -322,6 +324,12 @@ function on_item_touch_start(item: LibraryRecord) {
 			/* ignore */
 		}
 	}, 480);
+}
+
+function on_item_context_menu(e: MouseEvent) {
+	if (!isMobile.value) return;
+	e.preventDefault();
+	is_show_menu.value = false;
 }
 
 function sync_mobile_overlay_title() {
@@ -404,6 +412,10 @@ async function import_books() {
 function attach_context_menu() {
 	const host = ref_div_history_list.value;
 	if (!host) return;
+	if (isMobile.value) {
+		host.oncontextmenu = null;
+		return;
+	}
 	host.oncontextmenu = (e: MouseEvent) => {
 		const all_history_item = host.querySelectorAll("[data-record='1']");
 		let hit: LibraryRecord | null = null;
@@ -566,11 +578,10 @@ function open_tag_from_menu() {
 					{{ importing ? $t('common.importing') : $t('common.import') }}
 				</button>
 			</div>
-			<!-- 书架 · 管理模式：替换整理条，操作贴近列表 -->
+			<!-- 书架 · 管理模式（桌面）：整理条在列表上方 -->
 			<div
-				v-if="select_mode && (variant === 'shelf' || isMobile)"
+				v-if="select_mode && (variant === 'shelf' || isMobile) && !isMobile"
 				class="manage-bar"
-				:class="{ 'manage-bar--mobile': isMobile }"
 			>
 				<template v-if="selected_count > 0">
 					<button type="button" class="batch-btn safe" @click="batch_remove">
@@ -580,8 +591,8 @@ function open_tag_from_menu() {
 						{{ $t('library.deleteFiles') }}
 					</button>
 				</template>
-				<span v-else class="batch-hint">{{ isMobile ? $t('library.mobileBatchHint') : $t('library.batchHint') }}</span>
-				<button v-if="!isMobile" type="button" class="batch-btn ghost" @click="exit_select_mode">
+				<span v-else class="batch-hint">{{ $t('library.batchHint') }}</span>
+				<button type="button" class="batch-btn ghost" @click="exit_select_mode">
 					{{ $t('common.cancel') }}
 				</button>
 			</div>
@@ -673,6 +684,7 @@ function open_tag_from_menu() {
 							:title="item.name + (item.author ? ' · ' + item.author : '')"
 							@click="on_item_click(item)"
 							@dblclick="!isMobile && dclick_novel(item)"
+							@contextmenu="on_item_context_menu"
 							@touchstart.passive="on_item_touch_start(item)"
 							@touchend="clear_long_press"
 							@touchmove="clear_long_press"
@@ -717,6 +729,7 @@ function open_tag_from_menu() {
 							:title="item.name"
 							@click="on_item_click(item)"
 							@dblclick="!isMobile && dclick_novel(item)"
+							@contextmenu="on_item_context_menu"
 							@touchstart.passive="on_item_touch_start(item)"
 							@touchend="clear_long_press"
 							@touchmove="clear_long_press"
@@ -746,7 +759,7 @@ function open_tag_from_menu() {
 					</div>
 				</el-scrollbar>
 			</div>
-			<div class="ctx-menu" ref="dev_menu" v-show="is_show_menu">
+			<div v-if="!isMobile" class="ctx-menu" ref="dev_menu" v-show="is_show_menu">
 				<div class="item" @click="relocate_record">{{ $t('library.relocate') }}</div>
 				<div class="item" @click="open_tag_from_menu">{{ $t('library.setTags') }}</div>
 				<div class="item" @click="del_record">{{ $t('library.deleteRecord') }}</div>
@@ -786,6 +799,23 @@ function open_tag_from_menu() {
 				</template>
 			</el-dialog>
 		</div>
+		<!-- 移动端多选：操作栏贴底，与系统常见长按多选一致 -->
+		<div
+			v-if="isMobile && select_mode && (variant === 'shelf' || variant === 'history')"
+			class="manage-bar manage-bar--mobile manage-bar--bottom"
+		>
+			<template v-if="selected_count > 0">
+				<button type="button" class="batch-btn safe" @click="batch_remove">
+					<el-icon :size="17" aria-hidden="true"><DocumentRemove /></el-icon>
+					<span>{{ $t('library.removeAction') }}</span>
+				</button>
+				<button type="button" class="batch-btn danger" @click="batch_delete_files">
+					<el-icon :size="17" aria-hidden="true"><Delete /></el-icon>
+					<span>{{ $t('library.deleteFiles') }}</span>
+				</button>
+			</template>
+			<span v-else class="batch-hint">{{ $t('library.mobileBatchHint') }}</span>
+		</div>
 	</div>
 </template>
 
@@ -796,6 +826,70 @@ function open_tag_from_menu() {
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
+
+	&.is-mobile {
+		.HistoryPanel {
+			flex: 1;
+			min-height: 0;
+			height: auto;
+		}
+
+		.manage-bar--bottom {
+			flex-shrink: 0;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 20px;
+			margin: 0;
+			padding: 10px 20px calc(10px + env(safe-area-inset-bottom, 0px));
+			border: none;
+			border-radius: 0;
+			background: color-mix(in srgb, var(--base-bgc) 92%, transparent);
+			border-top: 1px solid var(--border-color);
+			backdrop-filter: blur(10px);
+
+			.batch-btn {
+				flex: 0 0 auto;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				gap: 6px;
+				min-height: 36px;
+				padding: 6px 14px;
+				border: none;
+				background: transparent;
+				font-size: 14px;
+				font-weight: 500;
+				letter-spacing: 0.02em;
+				cursor: pointer;
+				white-space: nowrap;
+				transition: opacity 0.15s var(--ease);
+
+				.el-icon {
+					flex-shrink: 0;
+				}
+
+				&.safe {
+					color: var(--text-color);
+				}
+
+				&.danger {
+					color: var(--error-color);
+				}
+
+				&:active {
+					opacity: 0.72;
+				}
+			}
+
+			.batch-hint {
+				flex: 0 1 auto;
+				text-align: center;
+				font-size: 12px;
+				color: var(--text-color1);
+			}
+		}
+	}
 }
 
 .HistoryPanel {
@@ -1355,22 +1449,6 @@ function open_tag_from_menu() {
 
 		.shelf-meta--mobile {
 			padding: 0 12px 4px;
-		}
-
-		.manage-bar--mobile {
-			padding: 8px 12px;
-			gap: 8px;
-
-			.batch-btn {
-				min-height: var(--tap-min, 44px);
-				flex: 1;
-				font-size: 13px;
-			}
-
-			.batch-hint {
-				flex: 1;
-				font-size: 13px;
-			}
 		}
 
 		.grid-list {

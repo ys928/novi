@@ -164,6 +164,7 @@ export default {
 		batchManage: 'Batch remove or delete books',
 		exitBatch: 'Exit batch mode',
 		removeSelected: 'Remove ({n})',
+		removeAction: 'Remove',
 		deleteFiles: 'Delete files',
 		batchHint: 'Select books, then choose an action',
 		mobileBatchHint: 'Select books to remove or delete files',

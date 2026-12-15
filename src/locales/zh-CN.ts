@@ -163,6 +163,7 @@ export default {
 		batchManage: '批量移出或删除书籍',
 		exitBatch: '退出批量管理',
 		removeSelected: '移出（{n}）',
+		removeAction: '移除',
 		deleteFiles: '删文件',
 		batchHint: '点击书籍勾选，再进行批量操作',
 		mobileBatchHint: '点选书籍后可移出或删除',
