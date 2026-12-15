@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use percent_encoding::percent_decode_str;
+use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Runtime};
 
 #[cfg(any(target_os = "android", target_os = "ios"))]
@@ -111,6 +112,9 @@ pub struct NovelInfo {
     /// P2-2：本书独立排版设置（可选字段，与全局默认 merge）
     #[serde(default)]
     pub style_override: Option<super::style::StyleOverride>,
+    /// 书籍正文 SHA-256（十六进制），用于导入去重（尤其移动端每次复制路径不同）
+    #[serde(default)]
+    pub content_hash: Option<String>,
 }
 
 impl NovelInfo {
@@ -144,6 +148,7 @@ impl NovelInfo {
             position: None,
             encoding: None,
             style_override: None,
+            content_hash: None,
         }
     }
 }
@@ -163,7 +168,126 @@ fn get_novel_record_by_id(book_id: &str) -> Option<NovelInfo> {
 
 fn get_novel_record_by_path(path: &str) -> Option<NovelInfo> {
     let cfg = get_config();
-    cfg.record.into_iter().find(|r| r.path == path)
+    let key = library_paths_equal_key(path);
+    cfg.record
+        .into_iter()
+        .find(|r| library_paths_equal_key(&r.path) == key)
+}
+
+fn library_paths_equal_key(path: &str) -> String {
+    let p = Path::new(path);
+    std::fs::canonicalize(p)
+        .ok()
+        .map(|c| path_to_string(&c))
+        .unwrap_or_else(|| path.replace('/', "\\"))
+        .to_ascii_lowercase()
+}
+
+fn library_paths_equal(a: &str, b: &str) -> bool {
+    library_paths_equal_key(a) == library_paths_equal_key(b)
+}
+
+fn sha256_file_on_disk(path: &Path) -> Result<String, String> {
+    use std::io::Read;
+    let mut file = std::fs::File::open(path).map_err(|e| format!("无法读取文件：{e}"))?;
+    let mut hasher = Sha256::new();
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let n = file
+            .read(&mut buf)
+            .map_err(|e| format!("读取文件失败：{e}"))?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Ok(format!("{:x}", hasher.finalize()))
+}
+
+#[cfg(any(target_os = "android", target_os = "ios"))]
+fn sha256_import_source<R: Runtime>(app: &AppHandle<R>, src: &str) -> Result<String, String> {
+    use std::io::Read;
+
+    if is_content_uri(src) || !Path::new(src).is_file() {
+        let file_path = FilePath::from_str(src).map_err(|_| "无法解析所选文件路径".to_string())?;
+        let mut file = app
+            .fs()
+            .open(file_path, OpenOptions::default())
+            .map_err(|e| format!("无法读取所选文件：{e}"))?;
+        let mut hasher = Sha256::new();
+        let mut buf = [0u8; 64 * 1024];
+        loop {
+            let n = file
+                .read(&mut buf)
+                .map_err(|e| format!("读取文件失败：{e}"))?;
+            if n == 0 {
+                break;
+            }
+            hasher.update(&buf[..n]);
+        }
+        return Ok(format!("{:x}", hasher.finalize()));
+    }
+    sha256_file_on_disk(Path::new(src))
+}
+
+fn sha256_import_source_opt<R: Runtime>(
+    app: Option<&AppHandle<R>>,
+    src: &str,
+) -> Result<String, String> {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let _ = app;
+        sha256_file_on_disk(Path::new(src))
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        let app = app.ok_or_else(|| "内部错误：无法访问所选文件".to_string())?;
+        sha256_import_source(app, src)
+    }
+}
+
+fn stored_book_file_exists(path: &str) -> bool {
+    Path::new(path).is_file()
+}
+
+fn ensure_record_content_hash<R: Runtime>(
+    rec: &mut NovelInfo,
+    app: Option<&AppHandle<R>>,
+) -> Option<String> {
+    if let Some(h) = rec.content_hash.clone() {
+        return Some(h);
+    }
+    if !stored_book_file_exists(&rec.path) {
+        return None;
+    }
+    let fp = sha256_import_source_opt(app, &rec.path).ok()?;
+    rec.content_hash = Some(fp.clone());
+    Some(fp)
+}
+
+/// 按内容哈希或规范化路径查找已有书记录的下标
+fn find_existing_record_index<R: Runtime>(
+    cfg: &mut super::AppConfigInfo,
+    content_hash: &str,
+    import_src: &str,
+    app: Option<&AppHandle<R>>,
+) -> Option<usize> {
+    for (i, rec) in cfg.record.iter().enumerate() {
+        if rec.content_hash.as_deref() == Some(content_hash) {
+            return Some(i);
+        }
+    }
+    for i in 0..cfg.record.len() {
+        if let Some(fp) = ensure_record_content_hash(&mut cfg.record[i], app) {
+            if fp == content_hash {
+                return Some(i);
+            }
+        }
+    }
+    let import_key = library_paths_equal_key(import_src);
+    cfg.record
+        .iter()
+        .position(|r| library_paths_equal_key(&r.path) == import_key)
 }
 
 #[tauri::command(async)]
@@ -188,7 +312,7 @@ pub fn cfg_nov_expand_import_paths(paths: Vec<String>) -> Vec<String> {
 pub fn add_nov_record(path: &str, encoding: Option<&str>) -> String {
     let mut book_id = String::new();
     with_config(|cfg| {
-        if let Some(pos) = cfg.record.iter().position(|r| r.path == path) {
+        if let Some(pos) = cfg.record.iter().position(|r| library_paths_equal(&r.path, path)) {
             let rec = &mut cfg.record[pos];
             book_id = rec.book_id.clone();
             rec.path_missing = false;
@@ -429,7 +553,9 @@ fn resolve_import_path<R: Runtime>(
             return Err(format!("不是有效文件：{src}"));
         }
         let _ = app;
-        Ok(src.to_string())
+        Ok(std::fs::canonicalize(src_path)
+            .map(|c| path_to_string(&c))
+            .unwrap_or_else(|_| src.to_string()))
     }
 }
 
@@ -440,14 +566,58 @@ pub struct AddBookFilesResult {
     pub resolved_paths: Vec<String>,
 }
 
-fn push_new_book_record(cfg: &mut super::AppConfigInfo, path: &str, title: Option<&str>) {
+fn push_new_book_record(
+    cfg: &mut super::AppConfigInfo,
+    path: &str,
+    title: Option<&str>,
+    content_hash: Option<&str>,
+) {
     if !is_book_file(path) {
         return;
     }
-    if cfg.record.iter().any(|r| r.path == path) {
+    if cfg
+        .record
+        .iter()
+        .any(|r| library_paths_equal(&r.path, path))
+    {
         return;
     }
-    cfg.record.push(NovelInfo::new(path, title));
+    if let Some(fp) = content_hash {
+        if cfg.record.iter().any(|r| r.content_hash.as_deref() == Some(fp)) {
+            return;
+        }
+    }
+    let mut rec = NovelInfo::new(path, title);
+    rec.content_hash = content_hash.map(|s| s.to_string());
+    cfg.record.push(rec);
+}
+
+fn import_one_book_path<R: Runtime>(
+    cfg: &mut super::AppConfigInfo,
+    src: &str,
+    app: Option<&AppHandle<R>>,
+) -> Result<Option<String>, String> {
+    let title = book_title_from_file_name(&import_source_file_name(app, src));
+    let content_hash = sha256_import_source_opt(app, src)?;
+
+    if let Some(idx) = find_existing_record_index(cfg, &content_hash, src, app) {
+        let rec = &mut cfg.record[idx];
+        rec.path_missing = false;
+        if !stored_book_file_exists(&rec.path) {
+            let stored = resolve_import_path(src, app)?;
+            rec.path = stored.clone();
+            rec.content_hash = Some(content_hash);
+            return Ok(Some(stored));
+        }
+        if rec.content_hash.is_none() {
+            rec.content_hash = Some(content_hash);
+        }
+        return Ok(Some(rec.path.clone()));
+    }
+
+    let stored = resolve_import_path(src, app)?;
+    push_new_book_record(cfg, &stored, Some(&title), Some(&content_hash));
+    Ok(Some(stored))
 }
 
 /// 批量导入：多选文件或文件夹一次加入书库（按 path 去重，忽略不支持的扩展名）。
@@ -465,12 +635,9 @@ pub fn add_nov_book_files<R: Runtime>(
     let mut resolved_paths = Vec::with_capacity(paths.len());
     let records = with_config(|cfg| {
         for path in paths {
-            let title = book_title_from_file_name(&import_source_file_name(app, path));
-            match resolve_import_path(path, app) {
-                Ok(stored) => {
-                    push_new_book_record(cfg, &stored, Some(&title));
-                    resolved_paths.push(stored);
-                }
+            match import_one_book_path(cfg, path, app) {
+                Ok(Some(stored)) => resolved_paths.push(stored),
+                Ok(None) => {}
                 Err(e) => log::warn!("跳过导入 {path}: {e}"),
             }
         }
