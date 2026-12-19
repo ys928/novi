@@ -19,6 +19,8 @@ const props = withDefaults(
 	{
 		step: 1,
 		variant: 'plain',
+		format: undefined,
+		ariaLabel: undefined,
 	},
 );
 
@@ -107,12 +109,12 @@ function on_keydown(event: KeyboardEvent) {
 		<span v-if="variant === 'fontSize'" class="end-mark end-mark--a end-mark--small" aria-hidden="true">A</span>
 		<span v-else-if="variant === 'fontWeight'" class="end-mark end-mark--a end-mark--light" aria-hidden="true">A</span>
 		<span v-else-if="variant === 'lineHeight'" class="end-mark end-mark--lines end-mark--tight" aria-hidden="true">
-			<i /><i /><i />
+			<i></i><i></i><i></i>
 		</span>
 
 		<div ref="track_ref" class="track-shell" :style="{ '--thumb-size': thumb_size_css }">
 			<div class="track">
-				<div class="track-fill" :style="{ width: track_fill_width }" />
+				<div class="track-fill" :style="{ width: track_fill_width }"></div>
 			</div>
 			<div
 				class="thumb"
@@ -137,7 +139,7 @@ function on_keydown(event: KeyboardEvent) {
 		<span v-if="variant === 'fontSize'" class="end-mark end-mark--a end-mark--large" aria-hidden="true">A</span>
 		<span v-else-if="variant === 'fontWeight'" class="end-mark end-mark--a end-mark--bold" aria-hidden="true">A</span>
 		<span v-else-if="variant === 'lineHeight'" class="end-mark end-mark--lines end-mark--loose" aria-hidden="true">
-			<i /><i /><i />
+			<i></i><i></i><i></i>
 		</span>
 	</div>
 </template>

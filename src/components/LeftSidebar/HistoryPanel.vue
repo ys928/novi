@@ -542,7 +542,7 @@ function open_tag_from_menu() {
 			<div v-if="!isMobile" class="panel-title" :class="{ 'panel-title--actions': variant === 'shelf' }">
 				<span class="panel-title-text">{{ panel_title }}</span>
 				<template v-if="variant === 'shelf'">
-					<span class="panel-title-rule" aria-hidden="true" />
+					<span class="panel-title-rule" aria-hidden="true"></span>
 					<div class="title-actions">
 						<button
 							type="button"
@@ -688,7 +688,7 @@ function open_tag_from_menu() {
 							@touchmove="clear_long_press"
 							@touchcancel="clear_long_press"
 						>
-							<span v-if="select_mode" class="sel-dot" :class="{ on: selected_ids.has(item.book_id) }" />
+							<span v-if="select_mode" class="sel-dot" :class="{ on: selected_ids.has(item.book_id) }"></span>
 							<div class="cover">
 								<img v-if="covers[item.book_id]" :src="covers[item.book_id]" alt="" draggable="false" />
 								<div v-else class="cover-fallback" :style="cover_style(item)">
@@ -703,7 +703,7 @@ function open_tag_from_menu() {
 								<span v-for="book_tag in item.tags!.slice(0, 2)" :key="book_tag" class="mini-tag">{{ book_tag }}</span>
 							</div>
 							<div v-if="item.progress_pct != null && item.progress_pct > 0" class="item-progress">
-								<div class="bar"><div class="fill" :style="{ width: item.progress_pct + '%' }" /></div>
+								<div class="bar"><div class="fill" :style="{ width: item.progress_pct + '%' }"></div></div>
 								<span class="pct">{{ item.progress_pct }}%</span>
 							</div>
 						</div>
@@ -734,7 +734,7 @@ function open_tag_from_menu() {
 							@touchcancel="clear_long_press"
 						>
 							<div class="item-line">
-								<span v-if="select_mode" class="sel-dot" :class="{ on: selected_ids.has(item.book_id) }" />
+								<span v-if="select_mode" class="sel-dot" :class="{ on: selected_ids.has(item.book_id) }"></span>
 								<span class="fmt-badge" :class="item.format">{{ item.format === 'epub' ? 'EPUB' : 'TXT' }}</span>
 								<span class="item-name">{{ item.name }}</span>
 								<span v-if="item.path_missing" class="missing-badge">{{ $t('library.fileMissing') }}</span>
@@ -745,7 +745,7 @@ function open_tag_from_menu() {
 							</div>
 							<div v-if="item.progress_pct != null && item.progress_pct > 0" class="item-progress">
 								<div class="bar">
-									<div class="fill" :style="{ width: item.progress_pct + '%' }" />
+									<div class="fill" :style="{ width: item.progress_pct + '%' }"></div>
 								</div>
 								<span class="pct">{{ item.progress_pct }}%</span>
 							</div>

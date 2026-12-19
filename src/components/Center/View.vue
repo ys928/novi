@@ -1074,7 +1074,7 @@ async function onPositiveClick() {
 		@touchcancel.passive="on_touch_cancel"
 	>
 		<div class="book-stage" ref="ref_stage" v-show="novel_store.isopen">
-			<div class="edge-cover" />
+			<div class="edge-cover"></div>
 			<div class="book" ref="ref_book">
 				<div class="sheet under">
 					<div class="sheet-inner">
@@ -1082,7 +1082,7 @@ async function onPositiveClick() {
 						<div class="sheet-body" :class="{ 'epub-body': novel_store.format === 'epub' }" :style="style_store.style">
 							<template v-for="(block, i) in underView.page.blocks" :key="'u' + i">
 								<div v-if="block.kind === 'title'" class="title">{{ block.text }}</div>
-								<div v-else-if="block.kind === 'html'" v-html="block.text" />
+								<div v-else-if="block.kind === 'html'" v-html="block.text"></div>
 								<div
 									v-else
 									class="line"
@@ -1090,7 +1090,7 @@ async function onPositiveClick() {
 									:data-line="block.lineIndex"
 									:data-strip="block_strip(block)"
 									v-html="render_line_block(block)"
-								/>
+								></div>
 							</template>
 						</div>
 						<div class="running-foot">
@@ -1125,7 +1125,7 @@ async function onPositiveClick() {
 							>
 								<template v-for="(block, i) in frontView.page.blocks" :key="'f' + i">
 									<div v-if="block.kind === 'title'" class="title">{{ block.text }}</div>
-									<div v-else-if="block.kind === 'html'" v-html="block.text" />
+									<div v-else-if="block.kind === 'html'" v-html="block.text"></div>
 									<div
 										v-else
 										class="line"
@@ -1133,7 +1133,7 @@ async function onPositiveClick() {
 										:data-line="block.lineIndex"
 										:data-strip="block_strip(block)"
 										v-html="render_line_block(block)"
-									/>
+									></div>
 								</template>
 							</div>
 							<div class="running-foot">
@@ -1145,20 +1145,20 @@ async function onPositiveClick() {
 								<span v-else class="pg compact">{{ frontView.pageNo }} / {{ frontView.chapterPages }}</span>
 							</div>
 						</div>
-						<div class="fold-glint" />
+						<div class="fold-glint"></div>
 					</div>
-					<div class="face back" />
+					<div class="face back"></div>
 				</div>
 				<!-- P1-6：翻页热区可关闭 / 可调宽（应用设置 → 鼠标交互）；
 				     选区存在时不触发翻页（on_turn_click 内校验），复制文本不被打断 -->
 				<template v-if="layout_store.turnZoneEnabled">
-					<div class="turn-zone left" :style="{ width: turn_zone_width }" @click="on_turn_click('prev')" />
-					<div class="turn-zone right" :style="{ width: turn_zone_width }" @click="on_turn_click('next')" />
+					<div class="turn-zone left" :style="{ width: turn_zone_width }" @click="on_turn_click('prev')"></div>
+					<div class="turn-zone right" :style="{ width: turn_zone_width }" @click="on_turn_click('next')"></div>
 				</template>
 			</div>
-			<div class="edge-cover" />
+			<div class="edge-cover"></div>
 		</div>
-		<div class="pager-measure" ref="ref_measure" :style="style_store.style" aria-hidden="true" />
+		<div class="pager-measure" ref="ref_measure" :style="style_store.style" aria-hidden="true"></div>
 		<SelectionActionMenu :get-root="() => ref_body" @bookmark="fun_add_bookmark" @highlight="begin_highlight" />
 		<el-dialog v-model="highlight_dialog" width="420" class="bookmark-dialog">
 			<template #header>

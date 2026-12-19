@@ -355,7 +355,7 @@ function on_negative_click() {
 						:style="style_store.style"
 						v-html="display_html"
 						@click="on_content_click"
-					/>
+					></div>
 				</div>
 			</div>
 		</div>

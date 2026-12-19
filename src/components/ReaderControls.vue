@@ -110,7 +110,7 @@ function on_bar_pointer_up(e: PointerEvent) {
 					@pointercancel="on_bar_pointer_up"
 				>
 					<div class="track">
-						<div class="fill" :style="{ width: shown_pct + '%' }" />
+						<div class="fill" :style="{ width: shown_pct + '%' }"></div>
 					</div>
 					<!-- P1-5：拖动时的目标位置预览（章名 + 百分比） -->
 					<div v-if="dragging" class="drag-preview">{{ drag_preview }}</div>

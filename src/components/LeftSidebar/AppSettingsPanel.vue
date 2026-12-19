@@ -307,7 +307,7 @@ onUnmounted(stop_capture);
 					:disabled="update_checking"
 					@click="on_check_update"
 				>
-					<span v-if="update_checking" class="update-check-spinner" aria-hidden="true" />
+					<span v-if="update_checking" class="update-check-spinner" aria-hidden="true"></span>
 					<span>{{ update_checking ? $t('update.checking') : $t('update.check') }}</span>
 				</button>
 			</div>

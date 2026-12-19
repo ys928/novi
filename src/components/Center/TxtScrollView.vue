@@ -387,7 +387,7 @@ function on_negative_click() {
 							:data-line="i"
 							:data-strip="stripCountFor(ln, style_store.text_indent)"
 							v-html="line_html(i, ln)"
-						/>
+						></div>
 					</div>
 				</div>
 			</div>

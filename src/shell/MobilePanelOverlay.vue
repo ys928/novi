@@ -53,13 +53,13 @@ watch(navTab, () => {
 </script>
 
 <template>
-	<div v-if="sheet_mode" class="sheet-backdrop" @click="close_panel" />
+	<div v-if="sheet_mode" class="sheet-backdrop" @click="close_panel"></div>
 	<div class="MobilePanelOverlay" :class="{ 'as-sheet': sheet_mode }" role="dialog" :aria-label="head_title">
 		<header class="overlay-head">
-			<div ref="toolbar_start" class="head-start" />
+			<div ref="toolbar_start" class="head-start"></div>
 			<div class="head-main">
 				<h2 v-show="!overlay_store.headerSearchOpen" class="title">{{ head_title }}</h2>
-				<div ref="toolbar_search" class="head-search" />
+				<div ref="toolbar_search" class="head-search"></div>
 			</div>
 			<div ref="toolbar_end" class="head-actions">
 				<button v-if="sheet_mode" class="sheet-close" :title="t('common.close')" @click="close_panel">

@@ -293,7 +293,7 @@ function close() {
 </script>
 
 <template>
-	<div v-if="isMobile && reader_store.settingsOpen" class="settings-backdrop" aria-hidden="true" @click="close()" />
+	<div v-if="isMobile && reader_store.settingsOpen" class="settings-backdrop" aria-hidden="true" @click="close()"></div>
 	<aside class="SettingsDrawer" :class="{ 'is-mobile-sheet': isMobile }" v-show="reader_store.settingsOpen">
 		<div class="panel-head">
 			<span class="panel-title">{{ $t('readingSettings.title') }}</span>
@@ -450,7 +450,7 @@ function close() {
 								color: paper_swatches[paper].fg,
 							}"
 							aria-hidden="true"
-						/>
+						></span>
 					</template>
 					<div class="paper-swatches" role="listbox" :aria-label="$t('readingSettings.paper')">
 						<button
@@ -472,7 +472,7 @@ function close() {
 									background: paper_swatches[item.value].bg,
 									color: paper_swatches[item.value].fg,
 								}"
-							/>
+							></span>
 							<span class="paper-name">{{ item.label }}</span>
 						</button>
 					</div>
