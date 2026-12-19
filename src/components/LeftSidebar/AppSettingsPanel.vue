@@ -233,6 +233,7 @@ onUnmounted(stop_capture);
 				</div>
 			</div>
 			<div class="section-label">{{ $t('appSettings.typography') }}</div>
+			<div class="panel-hint">{{ $t('appSettings.typographyHint') }}</div>
 			<div class="drawer-entry">
 				<button
 					class="entry-btn"
@@ -339,6 +340,15 @@ onUnmounted(stop_capture);
 				text-decoration: underline;
 			}
 		}
+	}
+
+	// 排版入口说明：区分「应用设置」与顶栏「阅读排版」抽屉
+	.panel-hint {
+		flex-shrink: 0;
+		padding: 0 16px 8px;
+		font-size: 11px;
+		line-height: 1.5;
+		color: var(--text-color1);
 	}
 
 	// P2-8：阅读统计

@@ -357,7 +357,7 @@ function close() {
 				/>
 			</div>
 			<div class="set_card" :class="{ 'set_card--mobile-slider': isMobile }">
-				<div class="label">{{ $t('readingSettings.lineHeight') }}</div>
+				<div class="label">{{ $t('readingSettings.lineHeight', { em: format_line_height(line_height) }) }}</div>
 				<ReadingAaSlider
 					v-if="isMobile"
 					v-model="line_height"
@@ -366,7 +366,7 @@ function close() {
 					:max="25"
 					:step="1"
 					:format="format_line_height"
-					:aria-label="$t('readingSettings.lineHeight')"
+					:aria-label="$t('readingSettings.lineHeight', { em: format_line_height(line_height) })"
 				/>
 				<el-input-number
 					v-else

@@ -167,8 +167,8 @@ watch(
 					<button
 						class="item"
 						:class="{ active: is_active('toc') }"
-						title="$t('nav.toc')"
-						@click="on_rail_click('toc')"
+					:title="$t('nav.toc')"
+					@click="on_rail_click('toc')"
 					>
 						<el-icon size="18"><Tickets /></el-icon>
 						<span class="label">{{ $t('nav.toc') }}</span>
